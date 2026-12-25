@@ -780,7 +780,9 @@ function paintStream(kind, s){
       sblSmoothPath(ctx,m); ctx.stroke(); }
   }
   $('s-clearbtn').onclick=function(){
-    try{ window.__myStrokes=[]; replayAll(); }catch(e){}
+    try{ var _m=window.__myStrokes||[];
+      strokes=strokes.filter(function(x){ return _m.indexOf(x)<0 && !x.__mine; }); /* FIX: drop the student's own strokes from the live list too */
+      window.__myStrokes=[]; replayAll(); }catch(e){}
     try{ sig({t:'clear-mine'}); }catch(e){}
     toast('اتمسحت كتابتك — المدرس شاف المسح');
   };
@@ -820,9 +822,9 @@ function paintStream(kind, s){
     }
   });
   cv.addEventListener('pointerup',function(){
-    if(!mine) return; var s=mine; mine=null; strokes.push(s); redraw();
+    if(!mine) return; var s=mine; mine=null; s.__mine=true; strokes.push(s); redraw();
     var q=window.__stuPend; window.__stuPend=[];
-    (window.__myStrokes=window.__myStrokes||[]).push({ar:s.ar,color:s.color,w:s.w,pts:s.pts.slice()});
+    (window.__myStrokes=window.__myStrokes||[]).push(s); /* FIX: keep the same object so clear can remove it from strokes */
     sig({t:'st-end', s:{id:s.id, ar:s.ar, color:s.color, w:s.w, pts:q}});
   });
 
@@ -1108,7 +1110,8 @@ function camBtn(){ return $('s-cambtn'); }
 function scrBtn(){ return $('s-scrbtn'); }
 function paintBtns(){
   var b=camBtn(); if(b){ b.textContent=camOn?'📷 الكاميرا: شغالة':'📷 الكاميرا: مقفولة'; b.className='sbl-btn s'+(camOn?' p':''); }
-  var s=scrBtn(); if(s){ s.textContent=scrOn?'🖥️ بتشارك شاشتك':'🖥️ شارك شاشتك'; s.className='sbl-btn s'+(scrOn?' p':''); }
+  var s=scrBtn(); if(s){ if(!scrSupported()){ s.textContent='🖥️ مشاركة الشاشة مش متاحة على المتصفح ده'; s.disabled=true; s.style.opacity='.55'; }
+    else { s.disabled=false; s.style.opacity=''; s.textContent=scrOn?'🖥️ بتشارك شاشتك':'🖥️ شارك شاشتك'; s.className='sbl-btn s'+(scrOn?' p':''); } } /* FIX */
 }
 function toggleCam(){
   if(camOn){
@@ -1133,7 +1136,9 @@ function toggleCam(){
       paintBtns(); upOffer();
     }).catch(function(){ say('الكاميرا مش متاحة أو الإذن مرفوض — السبورة شغالة عادي'); });
 }
+function scrSupported(){ return !!(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia==='function'); }
 function toggleScr(){
+  if(!scrSupported()){ say('مشاركة الشاشة مش متاحة على المتصفح ده — افتح الجلسة من كمبيوتر لو محتاج تشارك شاشتك'); return; } /* FIX: clear message instead of a dead button */
   if(scrOn){
     scrOn=false;
     if(scrSender){ try{ scrSender.replaceTrack(null); }catch(e){} }
@@ -1161,6 +1166,8 @@ function buttons(){
   var mic=$('s-micbtn');
   var b=document.createElement('button'); b.className='sbl-btn s'; b.id='s-cambtn'; b.textContent='📷 الكاميرا: مقفولة'; b.onclick=toggleCam;
   var s=document.createElement('button'); s.className='sbl-btn s'; s.id='s-scrbtn'; s.textContent='🖥️ شارك شاشتك'; s.onclick=toggleScr;
+  if(!scrSupported()){ s.textContent='🖥️ مشاركة الشاشة مش متاحة على المتصفح ده'; s.disabled=true; s.style.opacity='.55'; s.title='المتصفح ده مش بيدعم التقاط الشاشة — جرّب من كمبيوتر'; } /* FIX */
+  else if(scrOn){ s.textContent='🖥️ بتشارك شاشتك'; s.className='sbl-btn s p'; }
   if(mic&&mic.nextSibling){ bar.insertBefore(b,mic.nextSibling); bar.insertBefore(s,b.nextSibling); }
   else { bar.appendChild(b); bar.appendChild(s); }
   paintBtns();
