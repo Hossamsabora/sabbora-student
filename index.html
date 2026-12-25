@@ -983,7 +983,7 @@ function say(t){
 (function(){
   if(document.getElementById('sblcam-css')) return;
   var st=document.createElement('style'); st.id='sblcam-css';
-  st.textContent='#sab-stu-stage.sab-full-share .sbl-stu-main{display:flex!important;flex:0 0 40%!important;min-width:0!important}' /* FIX: board canvas stays visible during a share */
+  st.textContent='#sab-stu-stage.sab-full-share .sbl-stu-main{flex:0 0 40%!important;min-width:0!important}' /* FIX: no display!important so the inline display:none (video-only) wins */ /* FIX: board canvas stays visible during a share */
    +'#sab-stu-stage.sab-full-share #sab-received{display:block!important;flex:1 1 100%!important;border-inline-start:0!important;min-height:0!important}'
    +'#sbl-relay.sab-full{left:0!important;right:0!important;top:0!important;bottom:0!important;width:auto!important;border-radius:0!important;z-index:2147482500}';
   (document.head||document.documentElement).appendChild(st);
@@ -1002,19 +1002,32 @@ function applyLayout(){
   var relay=document.getElementById('sbl-relay');
   var relayOn=!!(relay&&relay.style.display==='block');
   var share=!!((screen&&liveShareTrack())||relayOn);   /* FIX: no live track -> no video stage */
+  var _sig=mode+'|'+share+'|'+(document.getElementById('sab-svid')&&document.getElementById('sab-svid').srcObject?1:0);
+  if(_sig===window.__sblLayoutSig) return; window.__sblLayoutSig=_sig;
   stage.classList.toggle('sab-full-share',share);
   if(share) stage.classList.add('sab-has-share'); else stage.classList.remove('sab-has-share');
-  var m=document.querySelector('.sbl-stu-main'); if(m) m.style.display='';   /* FIX: board canvas is never hidden */
+  window.__sblVideoOnly = !!(screen && liveShareTrack());   /* FIX: one view at a time */
   var rec=document.getElementById('sab-received'); if(rec) rec.style.display=share?'':'none';
   try{ window.__forceFit=true; if(typeof fit==='function') fit(); }catch(e){}
-  if(!share){ try{   /* FIX: undo the forced full-size styles left behind by the share overlay */
+  if(!share || window.__sblVideoOnly){ try{   /* FIX: undo the forced full-size styles left behind by the share overlay */
     var _m=document.querySelector('.sbl-stu-main');
     if(_m){ ['position','left','top','width','height','padding','background','z-index','min-height','flex','display','visibility','opacity'].forEach(function(k){ _m.style.removeProperty(k); }); }
     var _c=document.getElementById('s-cv');
     if(_c){ ['display','visibility','opacity','pointer-events','position','left','top','transform','max-height','background','box-shadow','border-radius'].forEach(function(k){ _c.style.removeProperty(k); }); } /* keep width/height: they come from fit() */
     window.__forceFit=true; if(typeof fit==='function') fit();
   }catch(e){} }
+  var m=document.querySelector('.sbl-stu-main');
+  if(m) m.style.display = window.__sblVideoOnly ? 'none' : '';   /* FIX: hide the board while a real screen share is live */
 }
+function hookVideoState(){   /* FIX: the stream can attach after the share message, so re-layout on the video's own events */
+  var v=document.getElementById('sab-svid');
+  if(v && !v.__sblHooked){ v.__sblHooked=1;
+    ['loadedmetadata','loadeddata','playing','resize','emptied','pause'].forEach(function(ev){
+      v.addEventListener(ev,function(){ window.__sblLayoutSig=''; try{ applyLayout(); }catch(e){} });
+    });
+  }
+}
+setInterval(function(){ hookVideoState(); try{ applyLayout(); }catch(e){} }, 800);
 function hookShare(){
   var S=window.__sabShare;
   if(!S||S.__sblWrapped) return;
@@ -1259,6 +1272,7 @@ setInterval(function(){
     if(!st || !st.classList.contains('sab-has-share')) return false;
     var _md=window.__sblStuMode||'';
     if(!(_md==='monitor'||_md==='window'||_md==='browser'||_md==='display')) return false; /* FIX: a board share must never stretch the canvas over the video pane */
+    if(window.__sblVideoOnly) return false;   /* FIX: video-only layout must not be overridden */
     var rec=document.getElementById('sab-received');
     var main=st.querySelector('.sbl-stu-main');
     var cv=document.getElementById('s-cv');
