@@ -977,19 +977,30 @@ function say(t){
 (function(){
   if(document.getElementById('sblcam-css')) return;
   var st=document.createElement('style'); st.id='sblcam-css';
-  st.textContent='#sab-stu-stage.sab-full-share .sbl-stu-main{display:none!important}'
+  st.textContent='#sab-stu-stage.sab-full-share .sbl-stu-main{display:flex!important;flex:0 0 40%!important;min-width:0!important}' /* FIX: board canvas stays visible during a share */
    +'#sab-stu-stage.sab-full-share #sab-received{display:block!important;flex:1 1 100%!important;border-inline-start:0!important;min-height:0!important}'
    +'#sbl-relay.sab-full{left:0!important;right:0!important;top:0!important;bottom:0!important;width:auto!important;border-radius:0!important;z-index:2147482500}';
   (document.head||document.documentElement).appendChild(st);
 })();
+function liveShareTrack(){                      /* FIX: a share counts only while a live video track is attached */
+  var v=document.getElementById('sab-svid');
+  if(!v||!v.srcObject) return false;
+  try{ var ts=v.srcObject.getVideoTracks?v.srcObject.getVideoTracks():[];
+    for(var i=0;i<ts.length;i++){ if(ts[i].readyState==='live') return true; } }catch(e){}
+  return false;
+}
 function applyLayout(){
   var stage=document.getElementById('sab-stu-stage'); if(!stage) return;
   var mode=window.__sblStuMode||'';
   var screen=(mode==='monitor'||mode==='window'||mode==='browser'||mode==='display');
-  stage.classList.toggle('sab-full-share',screen);
-  if(mode==='board'||!mode) stage.classList.remove('sab-has-share');
   var relay=document.getElementById('sbl-relay');
-  if(relay&&relay.style.display==='block'){ stage.classList.add('sab-full-share'); var m=document.querySelector('.sbl-stu-main'); if(m) m.style.display='none'; }
+  var relayOn=!!(relay&&relay.style.display==='block');
+  var share=!!((screen&&liveShareTrack())||relayOn);   /* FIX: no live track -> no video stage */
+  stage.classList.toggle('sab-full-share',share);
+  if(share) stage.classList.add('sab-has-share'); else stage.classList.remove('sab-has-share');
+  var m=document.querySelector('.sbl-stu-main'); if(m) m.style.display='';   /* FIX: board canvas is never hidden */
+  var rec=document.getElementById('sab-received'); if(rec) rec.style.display=share?'':'none';
+  try{ window.__forceFit=true; if(typeof fit==='function') fit(); }catch(e){}
 }
 function hookShare(){
   var S=window.__sabShare;
@@ -1176,7 +1187,7 @@ function relayShow(d){
     return;
   }
   el.classList.add('sab-full');
-  var mm=document.querySelector('.sbl-stu-main'); if(mm) mm.style.display='none';
+  var mm=document.querySelector('.sbl-stu-main'); if(mm) mm.style.display=''; /* FIX: keep the board canvas mounted during a relay */
   var stg=document.getElementById('sab-stu-stage'); if(stg) stg.classList.add('sab-full-share');
   $('sbl-relay-n').textContent='شاشة: '+(d.name||'طالب');
   el.style.display='block';
