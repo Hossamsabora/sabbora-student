@@ -468,8 +468,9 @@ function startStudent(opts){
     var w,h;
     if(W/H>ar){ h=H; w=Math.round(H*ar); } else { w=W; h=Math.round(W/ar); }
     var nw=Math.max(320,Math.round(w*DPR)), nh=Math.max(180,Math.round(h*DPR));
-    if(Math.abs(nw-cv.width)<2 && Math.abs(nh-cv.height)<2) return;
+    /* FIX: always set the CSS box (it is what maps the touch point to the canvas), even when the backing store size is unchanged */
     try{ cv.style.setProperty('width',w+'px','important'); cv.style.setProperty('height',h+'px','important'); }catch(e){ cv.style.width=w+'px'; cv.style.height=h+'px'; }
+    if(Math.abs(nw-cv.width)<2 && Math.abs(nh-cv.height)<2) return;
     cv.width=nw;
     cv.height=nh;
     try{ var SP=window.__sblStuPaths||{}; for(var id in SP){ var e=SP[id]; if(e&&e.lastRaw) e.last=sblFit([e.lastRaw], e.ar, cv.width, cv.height)[0]; } }catch(e){}
@@ -1006,6 +1007,13 @@ function applyLayout(){
   var m=document.querySelector('.sbl-stu-main'); if(m) m.style.display='';   /* FIX: board canvas is never hidden */
   var rec=document.getElementById('sab-received'); if(rec) rec.style.display=share?'':'none';
   try{ window.__forceFit=true; if(typeof fit==='function') fit(); }catch(e){}
+  if(!share){ try{   /* FIX: undo the forced full-size styles left behind by the share overlay */
+    var _m=document.querySelector('.sbl-stu-main');
+    if(_m){ ['position','left','top','width','height','padding','background','z-index','min-height','flex','display','visibility','opacity'].forEach(function(k){ _m.style.removeProperty(k); }); }
+    var _c=document.getElementById('s-cv');
+    if(_c){ ['display','visibility','opacity','pointer-events','position','left','top','transform','max-height','background','box-shadow','border-radius'].forEach(function(k){ _c.style.removeProperty(k); }); } /* keep width/height: they come from fit() */
+    window.__forceFit=true; if(typeof fit==='function') fit();
+  }catch(e){} }
 }
 function hookShare(){
   var S=window.__sabShare;
@@ -1249,6 +1257,8 @@ setInterval(function(){
   function place(){
     var st=document.getElementById('sab-stu-stage');
     if(!st || !st.classList.contains('sab-has-share')) return false;
+    var _md=window.__sblStuMode||'';
+    if(!(_md==='monitor'||_md==='window'||_md==='browser'||_md==='display')) return false; /* FIX: a board share must never stretch the canvas over the video pane */
     var rec=document.getElementById('sab-received');
     var main=st.querySelector('.sbl-stu-main');
     var cv=document.getElementById('s-cv');
