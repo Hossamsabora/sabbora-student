@@ -471,7 +471,7 @@ function startStudent(opts){
 
   var wrap=document.createElement('div'); wrap.className='sbl-stu-wrap';
   wrap.innerHTML=''
-   +'<div class="sbl-stu-bar"><b>سبورة إنفينيتي</b><span class="sbl-pill" id="s-conn">بيدخل…</span><span class="sbl-pill" id="s-perm">القلم: مقفول</span><span class="sbl-pill" id="s-mic">المايك: مقفول</span><span class="sp"></span><span class="sbl-pill" id="s-nm">—</span><button class="sbl-btn s" id="s-micbtn">🎤</button><button class="sbl-btn s" id="s-spkbtn">🔊</button><button class="sbl-btn s" id="s-clearbtn">🧽 مسح كتابتي</button><button class="sbl-btn s" id="s-ersbtn">⌫ ممحاة</button><button class="sbl-btn s" id="s-chatbtn">💬 الشات</button></div>'
+   +'<div class="sbl-stu-bar"><b>سبورة إنفينيتي</b><span class="sbl-pill" id="s-conn">بيدخل…</span><span class="sbl-pill" id="s-perm">القلم: مقفول</span><span class="sbl-pill" id="s-mic">المايك: مقفول</span><span class="sbl-pill" id="s-micstat">مش بيبعت</span><span class="sp"></span><span class="sbl-pill" id="s-nm">—</span><button class="sbl-btn s" id="s-micbtn">🎤</button><button class="sbl-btn s" id="s-spkbtn">🔊</button><button class="sbl-btn s" id="s-clearbtn">🧽 مسح كتابتي</button><button class="sbl-btn s" id="s-ersbtn">⌫ ممحاة</button><button class="sbl-btn s" id="s-chatbtn">💬 الشات</button></div>'
    +'<div class="sbl-stu-main"><canvas id="s-cv"></canvas><div class="sbl-lock" id="s-lock">القلم مقفول — المدرس لسه ماسمحش لك</div></div>'
    +'<div class="sbl-stu-side" id="s-side">'
      +'<div class="sbl-kv"><span>صوت المدرس</span><b><canvas class="sbl-meter" id="s-m1" width="220" height="26"></canvas></b></div>'
@@ -617,6 +617,13 @@ function paintStream(kind, s){
     var changed=stuSender?stuSender.replaceTrack(talk?micTrack:null).catch(function(){}):Promise.resolve();
     if(micTrack) micTrack.enabled=talk;
     var e=$('s-mic'); if(e){ e.textContent='المايك: '+(talk?'شغال':(allowed?'اضغط لتشغيله':'مقفول')); e.className='sbl-pill '+(talk?'ok':'bad'); }
+    try{
+      var st2=$('s-micstat');
+      if(st2){
+        st2.textContent = talk ? (stuSender?'بيبعت ✓':'شغّال — مفيش قناة') : 'مش بيبعت';
+        st2.className='sbl-pill '+(talk?'ok':'bad');
+      }
+    }catch(x){}
     var b=$('s-micbtn');
     if(b){
       b.textContent = talk?'🎤 شغال':(allowed?'🎤 اضغط لتشغيل المايك':'🎤 مقفول');
@@ -973,6 +980,28 @@ function paintStream(kind, s){
       };
     }
   }catch(e){}
+  /* b49: مستوى صوت مايك الطالب */
+  setInterval(function(){
+    try{
+      if(!mic || !talk) return;
+      var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+      if(!window.__stuAn){
+        var ac=window.__stuAC||(window.__stuAC=new AC());
+        var src=ac.createMediaStreamSource(mic);
+        var an=ac.createAnalyser(); an.fftSize=512; src.connect(an);
+        window.__stuAn=an;
+      }
+      var an2=window.__stuAn; var buf=new Uint8Array(an2.fftSize);
+      an2.getByteTimeDomainData(buf);
+      var sum=0; for(var i=0;i<buf.length;i++){ var v=(buf[i]-128)/128; sum+=v*v; }
+      var rms=Math.sqrt(sum/buf.length);
+      var el=$('s-micstat');
+      if(el){ var bars=Math.min(6,Math.round(rms*24));
+        el.textContent='بيبعت '+(bars>0?'▮'.repeat(bars):'—');
+        el.className='sbl-pill ok'; }
+    }catch(e){}
+  },300);
+
   $('s-go').onclick=join;
   $('s-nm-in').addEventListener('keydown',function(e){ if(e.key==='Enter') join(); });
   fit(); setPerm(true); setTalk(false);
