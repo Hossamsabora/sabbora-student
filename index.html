@@ -815,6 +815,12 @@ function paintStream(kind, s){
     var v=(el.value||'').trim(); if(!v) return; el.value='';
     sig({t:'chat', text:v});
   }
+  /* FIX b37: نبضة حياة كل نص ثانية + إشعار خروج فوري — عشان المدرس يشيل الطالب من القائمة فورًا */
+  setInterval(function(){ try{ if(conn&&conn.open) sig({t:'hb'}); }catch(e){} }, 500);
+  function sblBye(){ try{ if(conn&&conn.open) sig({t:'bye'}); }catch(e){} }
+  window.addEventListener('pagehide',sblBye); window.addEventListener('beforeunload',sblBye);
+
+
   $('s-micbtn').onclick=function(){ if(!allowed){ toast('المدرس لسه ما سمحش لك تتكلم'); return; } want=!want; applyTalk(); };
   $('s-spkbtn').onclick=function(){ spkOn=!spkOn; if(teacherEl) teacherEl.muted=!spkOn; if(classEl) classEl.muted=!spkOn;
     this.textContent = spkOn?'🔊':'🔇'; toast(spkOn?'الصوت شغال':'الصوت مقفول'); };
