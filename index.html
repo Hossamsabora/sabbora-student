@@ -732,6 +732,8 @@ function paintStream(kind, s){
       else setTalk(d.v);
     }
     else if(d.t==='clear-teacher-layer'){ window.__tStrokes=[]; window.__tAcc={}; try{ replayAll(); }catch(e){} }
+    /* FIX b38: المدرس لما يمسح كتابة الطلبة، الصفحة عند الطالب تمسح كمان (كانت بتفضل زي ما هي) */
+    else if(d.t==='clr-all'){ strokes=[]; mine=null; window.__sblStuPaths={}; window.__tStrokes=[]; window.__tAcc={}; try{ replayAll(); }catch(e){} try{ toast('المدرس مسح الكتابة'); }catch(e){} }
     else if(d.t==='st-begin'||d.t==='st-part'||d.t==='st-end'){ paintStream(d.t, d.s); }
     else if(d.t==='stroke'){ paintStream('stroke', d.s); }
     else if(d.t==='key'){
