@@ -471,7 +471,7 @@ function startStudent(opts){
 
   var wrap=document.createElement('div'); wrap.className='sbl-stu-wrap';
   wrap.innerHTML=''
-   +'<div class="sbl-stu-bar"><b>سبورة إنفينيتي</b><span class="sbl-pill" id="s-conn">بيدخل…</span><span class="sbl-pill" id="s-perm">القلم: مقفول</span><span class="sbl-pill" id="s-mic">المايك: مقفول</span><span class="sp"></span><span class="sbl-pill" id="s-nm">—</span><button class="sbl-btn s" id="s-micbtn">🎤</button><button class="sbl-btn s" id="s-spkbtn">🔊</button><button class="sbl-btn s" id="s-clearbtn">🧽 مسح كتابتي</button><button class="sbl-btn s" id="s-chatbtn">💬 الشات</button></div>'
+   +'<div class="sbl-stu-bar"><b>سبورة إنفينيتي</b><span class="sbl-pill" id="s-conn">بيدخل…</span><span class="sbl-pill" id="s-perm">القلم: مقفول</span><span class="sbl-pill" id="s-mic">المايك: مقفول</span><span class="sp"></span><span class="sbl-pill" id="s-nm">—</span><button class="sbl-btn s" id="s-micbtn">🎤</button><button class="sbl-btn s" id="s-spkbtn">🔊</button><button class="sbl-btn s" id="s-clearbtn">🧽 مسح كتابتي</button><button class="sbl-btn s" id="s-ersbtn">⌫ ممحاة</button><button class="sbl-btn s" id="s-chatbtn">💬 الشات</button></div>'
    +'<div class="sbl-stu-main"><canvas id="s-cv"></canvas><div class="sbl-lock" id="s-lock">القلم مقفول — المدرس لسه ماسمحش لك</div></div>'
    +'<div class="sbl-stu-side" id="s-side">'
      +'<div class="sbl-kv"><span>صوت المدرس</span><b><canvas class="sbl-meter" id="s-m1" width="220" height="26"></canvas></b></div>'
@@ -840,13 +840,61 @@ function paintStream(kind, s){
       ctx.beginPath(); ctx.moveTo(m[0][0],m[0][1]);
       sblSmoothPath(ctx,m); ctx.stroke(); }
   }
+  /* ===== b39: ممحاة للطالب — تمسح خطوطه هو بس (__mine) ===== */
+  var erasing=false;
+  window.__stuSent=[];
+  function segDist(px,py,x1,y1,x2,y2){
+    var dx=x2-x1, dy=y2-y1, L2=dx*dx+dy*dy;
+    var t=L2?((px-x1)*dx+(py-y1)*dy)/L2:0; t=Math.max(0,Math.min(1,t));
+    var qx=x1+t*dx, qy=y1+t*dy; var ex=px-qx, ey=py-qy;
+    return Math.sqrt(ex*ex+ey*ey);
+  }
+  function hitOwn(px,py){
+    for(var i=strokes.length-1;i>=0;i--){
+      var s=strokes[i];
+      if(!s || !s.__mine || !s.pts || !s.pts.length) continue;
+      var m=sblFit(s.pts, s.ar||(cv.width/(cv.height||1)), cv.width, cv.height);
+      var tol=Math.max(9, inkW(s, Math.max(cv.width,cv.height))*1.6 + 6);
+      if(m.length===1){ var dx=m[0][0]-px, dy=m[0][1]-py; if(Math.sqrt(dx*dx+dy*dy)<=tol) return i; continue; }
+      for(var k=1;k<m.length;k++){ if(segDist(px,py,m[k-1][0],m[k-1][1],m[k][0],m[k][1])<=tol) return i; }
+    }
+    return -1;
+  }
+  function eraseAtPoint(px,py){
+    var i=hitOwn(px,py);
+    if(i<0) return false;
+    var s=strokes[i];
+    strokes.splice(i,1);
+    try{ window.__myStrokes=(window.__myStrokes||[]).filter(function(z){ return z!==s; }); }catch(e){}
+    redraw();
+    try{ var m={t:'erase-mine', ids:[s.id]}; window.__stuSent.push(m); sig(m); }catch(e){}
+    return true;
+  }
+  function eraseAllMine(){
+    var n=0;
+    try{
+      var _m=window.__myStrokes||[];
+      var ids=_m.map(function(x){ return x.id; });
+      strokes=strokes.filter(function(x){ return _m.indexOf(x)<0 && !x.__mine; });
+      window.__myStrokes=[];
+      if(ids.length){ var m={t:'erase-mine', ids:ids}; window.__stuSent.push(m); sig(m); }
+      n=ids.length;
+      replayAll();
+    }catch(e){}
+    return n;
+  }
+  function setErasing(v){
+    erasing=!!v;
+    try{ var b=$('s-ersbtn'); if(b){ b.style.background = erasing?'#7d3c98':'#ffffff22'; b.textContent = erasing?'⌫ ممحاة (شغالة)':'⌫ ممحاة'; } }catch(e){}
+    try{ cv.style.cursor = erasing?'cell':'crosshair'; }catch(e){}
+    if(erasing) toast('الممحاة شغالة — المس كتابتك بس');
+  }
   $('s-clearbtn').onclick=function(){
-    try{ var _m=window.__myStrokes||[];
-      strokes=strokes.filter(function(x){ return _m.indexOf(x)<0 && !x.__mine; }); /* FIX: drop the student's own strokes from the live list too */
-      window.__myStrokes=[]; replayAll(); }catch(e){}
+    var _n=eraseAllMine();
     try{ sig({t:'clear-mine'}); }catch(e){}
-    toast('اتمسحت كتابتك — المدرس شاف المسح');
+    toast(_n?('اتمسحت '+_n+' خط من كتابتك'):'مفيش كتابة ليك تتمسح');
   };
+  $('s-ersbtn').onclick=function(){ setErasing(!erasing); };
   $('s-chatbtn').onclick=function(){ if(!chatBox) addChat({from:'المدرس',text:'الشات جاهز — اكتب سؤالك.'}); chatBox.scrollIntoView({behavior:'smooth'}); };
 
   /* drawing */
@@ -863,6 +911,13 @@ function paintStream(kind, s){
     var r=cv.getBoundingClientRect(); return r.width/(r.height||1);
   }
   cv.addEventListener('pointerdown',function(e){
+    if(erasing){
+      try{ cv.setPointerCapture(e.pointerId); }catch(x){}
+      var r0=cv.getBoundingClientRect();
+      var hit=eraseAtPoint(e.clientX-r0.left, e.clientY-r0.top);
+      if(!hit) toast('ده مش خطك — مش هيتشال');
+      return;
+    }
     if(!write){ toast('مش مسموح لك تكتب — استنى المدرس يسمح لك'); return; }
     var r=cv.getBoundingClientRect();
     mine={id:'s'+Date.now()+Math.floor(Math.random()*999),color:'#7d3c98',w:(2.4/1366),ar:boardARForInk(),pts:[boardPoint(e)]};
@@ -871,6 +926,12 @@ function paintStream(kind, s){
     sig({t:'st-begin', s:{id:mine.id, ar:mine.ar, color:mine.color, w:mine.w, pts:[mine.pts[0]]}});
   });
   cv.addEventListener('pointermove',function(e){
+    if(erasing){
+      if(e.buttons===0 && e.pointerType==='mouse') return;
+      var rr=cv.getBoundingClientRect();
+      eraseAtPoint(e.clientX-rr.left, e.clientY-rr.top);
+      return;
+    }
     if(!mine) return;
     var r=cv.getBoundingClientRect();
     var evs=(e.getCoalescedEvents&&e.getCoalescedEvents().length)?e.getCoalescedEvents():[e];
@@ -889,6 +950,29 @@ function paintStream(kind, s){
     sig({t:'st-end', s:{id:s.id, ar:s.ar, color:s.color, w:s.w, pts:q}});
   });
 
+  /* selftest — inactive unless the URL hash contains #selftest */
+  try{
+    if(location.hash.indexOf('selftest')>=0){
+      window.__stuTest={
+        seed:function(){
+          strokes=[]; window.__myStrokes=[];
+          var ar=boardARForInk();
+          function mk(col,pts){ return {id:'t'+Math.random().toString(36).slice(2),color:col,w:2.4/1366,ar:ar,pts:pts}; }
+          var a=mk('#7d3c98',[[0.20,0.20],[0.30,0.32],[0.40,0.20]]); a.__mine=true;
+          var b=mk('#7d3c98',[[0.62,0.62],[0.72,0.72]]); b.__mine=true;
+          var t=mk('#12233d',[[0.50,0.10],[0.50,0.90]]); t.name='المدرس';
+          strokes.push(a,b,t); window.__myStrokes=[a,b];
+          redraw();
+          return {all:strokes.length,mine:window.__myStrokes.length};
+        },
+        eraseAt:function(nx,ny){ return eraseAtPoint(nx*cv.width, ny*cv.height); },
+        eraseAll:function(){ return eraseAllMine(); },
+        toggle:function(v){ setErasing(v); return erasing; },
+        count:function(){ return {all:strokes.length,mine:(window.__myStrokes||[]).length}; },
+        sent:function(){ return window.__stuSent.slice(); }
+      };
+    }
+  }catch(e){}
   $('s-go').onclick=join;
   $('s-nm-in').addEventListener('keydown',function(e){ if(e.key==='Enter') join(); });
   fit(); setPerm(true); setTalk(false);
