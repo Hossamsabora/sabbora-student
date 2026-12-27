@@ -468,40 +468,6 @@ function startStudent(opts){
   var stuSender=null, allowed=false, want=false, teacherEl=null, classEl=null, spkOn=true;
   var baseImg=null, baseW=1280, baseH=720, strokes=[], mine=null;
   var teacherStream=null, classStream=null;
-  /* b40: صوت المدرس لازم يشتغل من غير أي دوسة — ولو المتصفح منعه يبان زرار أحمر بدل الصمت */
-  function audioBanner(on){
-    var bb=document.getElementById('s-audfix');
-    if(!on){ if(bb) bb.style.display='none'; return; }
-    if(!bb){
-      bb=document.createElement('div'); bb.id='s-audfix';
-      bb.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:2147483000;background:#8e2323;color:#fff;padding:10px 16px;border-radius:12px;font:800 14px system-ui,Tahoma,sans-serif;direction:rtl;cursor:pointer;box-shadow:0 8px 24px #0006;text-align:center';
-      bb.textContent='🔇 صوت المدرس مقفول عندك — اضغط هنا لتشغيله';
-      bb.onclick=function(){
-        spkOn=true;
-        if(teacherEl){ teacherEl.muted=false; try{ teacherEl.play().catch(function(){}); }catch(e){} }
-        if(classEl){ classEl.muted=false; try{ classEl.play().catch(function(){}); }catch(e){} }
-        var sb=document.getElementById('s-spkbtn'); if(sb) sb.textContent='🔊';
-        audioBanner(false); toast('الصوت شغال');
-      };
-      document.body.appendChild(bb);
-    }
-    bb.style.display='block';
-  }
-  function ensureTeacherAudio(){
-    if(!teacherEl) return;
-    if(spkOn) teacherEl.muted=false;
-    try{ var p=teacherEl.play(); if(p&&p.catch) p.catch(function(){ audioBanner(true); }); }catch(e){}
-    if(teacherEl.paused||teacherEl.muted) audioBanner(true);
-  }
-  setInterval(function(){
-    try{
-      if(!teacherEl) return;
-      if(teacherEl.muted||teacherEl.paused||!spkOn) audioBanner(true); else audioBanner(false);
-    }catch(e){}
-  },1500);
-  document.addEventListener('pointerdown', function(){
-    try{ if(teacherEl&&spkOn&&(teacherEl.paused||teacherEl.muted)){ teacherEl.muted=false; teacherEl.play().catch(function(){}); } }catch(e){}
-  }, true);
 
   var wrap=document.createElement('div'); wrap.className='sbl-stu-wrap';
   wrap.innerHTML=''
@@ -648,9 +614,6 @@ function paintStream(kind, s){
     if(allowed && want && !micTrack){
       micStream().then(function(r){ mic=r.stream; micTrack=mic.getAudioTracks()[0]; if(micTrack) micTrack.enabled=true; applyTalk(); }).catch(function(){});
     }
-    if(!stuSender){                       /* b41: الـsender ممكن مايكونش اتسجل وقت الـoffer */
-      try{ var _t=pc&&pc.getTransceivers&&pc.getTransceivers()[2]; if(_t&&_t.sender){ _t.direction='sendonly'; stuSender=_t.sender; } }catch(e){}
-    }
     var changed=stuSender?stuSender.replaceTrack(talk?micTrack:null).catch(function(){}):Promise.resolve();
     if(micTrack) micTrack.enabled=talk;
     var e=$('s-mic'); if(e){ e.textContent='المايك: '+(talk?'شغال':(allowed?'اضغط لتشغيله':'مقفول')); e.className='sbl-pill '+(talk?'ok':'bad'); }
@@ -670,38 +633,6 @@ function paintStream(kind, s){
     }
     return changed;
   }
-  function micBanner(on){
-    var bb=document.getElementById('s-micfix');
-    if(!on){ if(bb) bb.style.display='none'; return; }
-    if(!bb){
-      bb=document.createElement('div'); bb.id='s-micfix';
-      bb.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:2147483000;background:#8e2323;color:#fff;padding:10px 16px;border-radius:12px;font:800 14px system-ui,Tahoma,sans-serif;direction:rtl;cursor:pointer;box-shadow:0 8px 24px #0006;text-align:center';
-      bb.textContent='🎤 المدرس مش سامعك — اضغط هنا لتشغيل المايك';
-      bb.onclick=function(){
-        micBanner(false);
-        micStream().then(function(r){
-          try{ if(mic) mic.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
-          mic=r.stream; micTrack=mic.getAudioTracks()[0];
-          if(micTrack) micTrack.enabled=!!talk;
-          levelMeter($('s-m3'),function(){return mic;});
-          applyTalk();
-          toast(micKind(r.kind));
-        }).catch(function(){});
-      };
-      document.body.appendChild(bb);
-    }
-    bb.style.display='block';
-  }
-  function micKind(k){ return k||'المايك شغال'; }
-  var micSilentSince=0;
-  setInterval(function(){
-    try{
-      if(!mic||!micTrack||!talk){ micSilentSince=0; if(!talk) micBanner(false); return; }
-      var lv=(typeof mic.__rms==='number')?mic.__rms:0;
-      if(lv<0.002){ if(!micSilentSince) micSilentSince=Date.now(); if((Date.now()-micSilentSince)>4000) micBanner(true); }
-      else { micSilentSince=0; micBanner(false); }
-    }catch(e){}
-  },1200);
   function setTalk(t){ allowed=!!t; want=!!t; applyTalk();
     toast(t?'المايك شغال — تقدر تتكلم':'المدرس قفل المايك'); }
 
@@ -852,7 +783,7 @@ function paintStream(kind, s){
     media.ontrack=function(e){
       if(media!==pc) return;
       var trs=media.getTransceivers();
-      if(e.transceiver===trs[0]&&e.track.kind==='audio'){ teacherStream=new MediaStream([e.track]); teacherEl=mkAudio(teacherStream,!spkOn); try{ ensureTeacherAudio(); }catch(x){} }
+      if(e.transceiver===trs[0]&&e.track.kind==='audio'){ teacherStream=new MediaStream([e.track]); teacherEl=mkAudio(teacherStream,!spkOn); }
       else if(e.transceiver===trs[1]&&e.track.kind==='audio'){ classStream=new MediaStream([e.track]); classEl=mkAudio(classStream,!spkOn); }
       else if(e.transceiver===trs[3]&&e.track.kind==='video'&&window.__sabShare) window.__sabShare.stuVideo(e.track);
     };
@@ -895,37 +826,15 @@ function paintStream(kind, s){
   }
   /* FIX b37: نبضة حياة كل نص ثانية + إشعار خروج فوري — عشان المدرس يشيل الطالب من القائمة فورًا */
   setInterval(function(){ try{ if(conn&&conn.open) sig({t:'hb'}); }catch(e){} }, 500);
-  /* b40: بلّغ المدرس إن صوته واصل فعلاً (مستوى الصوت الواصل + الصوت شغال ولا لأ) */
-  setInterval(function(){
-    try{
-      if(!conn||!conn.open) return;
-      var lvl=0;
-      try{ lvl = teacherStream && (typeof teacherStream.__rms==='number') ? teacherStream.__rms : 0; }catch(e){}
-      var ml=0; try{ ml=(mic&&typeof mic.__rms==='number')?mic.__rms:0; }catch(e){}
-      sig({t:'aud', lvl:+((lvl||0).toFixed(4)), mic:+((ml||0).toFixed(4)), playing:!!(teacherEl&&!teacherEl.paused), muted:!!(teacherEl&&teacherEl.muted)});
-    }catch(e){}
-  }, 2000);
   function sblBye(){ try{ if(conn&&conn.open) sig({t:'bye'}); }catch(e){} }
   window.addEventListener('pagehide',sblBye); window.addEventListener('beforeunload',sblBye);
 
 
   $('s-micbtn').onclick=function(){ if(!allowed){ toast('المدرس لسه ما سمحش لك تتكلم'); return; } want=!want; applyTalk(); };
-  $('s-spkbtn').onclick=function(){
-    var playing = teacherEl && !teacherEl.paused && !teacherEl.muted;
-    if(!spkOn || !playing){
-      spkOn=true;
-      if(teacherEl){ teacherEl.muted=false; try{ teacherEl.play().catch(function(){}); }catch(e){} }
-      if(classEl){ classEl.muted=false; try{ classEl.play().catch(function(){}); }catch(e){} }
-      this.textContent='🔊'; audioBanner(false); toast('الصوت شغال');
-    } else {
-      spkOn=false;
-      if(teacherEl) teacherEl.muted=true;
-      if(classEl) classEl.muted=true;
-      this.textContent='🔇'; toast('الصوت مقفول');
-    }
-  };
+  $('s-spkbtn').onclick=function(){ spkOn=!spkOn; if(teacherEl) teacherEl.muted=!spkOn; if(classEl) classEl.muted=!spkOn;
+    this.textContent = spkOn?'🔊':'🔇'; toast(spkOn?'الصوت شغال':'الصوت مقفول'); };
   try{ var _tl=+(localStorage.getItem('sbl_teacher_live')||0);
-    if(_tl && (Date.now()-_tl)<20000){ spkOn=false; var _sb=$('s-spkbtn'); if(_sb) _sb.textContent='🔇'; audioBanner(true); toast('نفس الجهاز — الصوت مقفول لتفادي الصدى. اضغط الزرار الأحمر لو عايز تسمع'); } }catch(e){}
+    if(_tl && (Date.now()-_tl)<20000){ spkOn=false; var _sb=$('s-spkbtn'); if(_sb) _sb.textContent='🔇'; toast('نفس الجهاز — الصوت مقفول لتفادي الصدى'); } }catch(e){}
   function replayAll(){ redraw(); }
   function redrawTeacherOnly(){
     ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height);
