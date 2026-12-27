@@ -514,12 +514,14 @@ function startStudent(opts){
   var code=(opts.code||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase();
   var peer=null, conn=null, pc=null, mic=null, micTrack=null, write=true, talk=false;
   var stuSender=null, allowed=false, want=false, teacherEl=null, classEl=null, spkOn=true;
-  var baseImg=null, baseW=1280, baseH=720, strokes=[], mine=null;
+  var baseImg=null, baseW=1280, baseH=720, strokes=[], mine=null, clsStrokes=[], undoStack=[];   /* b61: طبقة كتابة الزمايل + تراجع */
+  var penColor='#7d3c98';   /* b61: لون قلم الطالب */
+  try{ var _pc=localStorage.getItem('sbl_pen_color'); if(_pc&&/^#[0-9a-f]{6}$/i.test(_pc)) penColor=_pc; }catch(e){}
   var teacherStream=null, classStream=null;
 
   var wrap=document.createElement('div'); wrap.className='sbl-stu-wrap';
   wrap.innerHTML=''
-   +'<div class="sbl-stu-bar"><b>سبورة إنفينيتي</b><button type="button" class="sbl-btn s sbl-fsbtn" id="s-fsbtn" aria-pressed="false" title="ملء الشاشة">⤢ ملء الشاشة</button><button type="button" class="sbl-btn s sbl-rotbtn" id="s-rotbtn" title="تدوير الشاشة">⟳</button><span class="sbl-pill" id="s-conn">بيدخل…</span><span class="sbl-pill" id="s-perm">القلم: مقفول</span><span class="sbl-pill" id="s-mic">المايك: مقفول</span><span class="sbl-pill" id="s-micstat">مش بيبعت</span><span class="sp"></span><span class="sbl-pill" id="s-nm">—</span><button class="sbl-btn s" id="s-micbtn">🎤</button><button class="sbl-btn s" id="s-spkbtn">🔊</button><button class="sbl-btn s" id="s-clearbtn">🧽 مسح كتابتي</button><button class="sbl-btn s" id="s-ersbtn">⌫ ممحاة</button><button class="sbl-btn s" id="s-chatbtn">💬 الشات</button></div>'
+   +'<div class="sbl-stu-bar"><b>سبورة إنفينيتي</b><button type="button" class="sbl-btn s sbl-fsbtn" id="s-fsbtn" aria-pressed="false" title="ملء الشاشة">⤢ ملء الشاشة</button><button type="button" class="sbl-btn s sbl-rotbtn" id="s-rotbtn" title="تدوير الشاشة">⟳</button><span class="sbl-pill" id="s-conn">بيدخل…</span><span class="sbl-pill" id="s-perm">القلم: مقفول</span><span class="sbl-pill" id="s-mic">المايك: مقفول</span><span class="sbl-pill" id="s-micstat">مش بيبعت</span><span class="sp"></span><span class="sbl-pill" id="s-nm">—</span><button class="sbl-btn s" id="s-micbtn">🎤</button><button class="sbl-btn s" id="s-spkbtn">🔊</button><button class="sbl-btn s" id="s-clearbtn">🧽 مسح كتابتي</button><button class="sbl-btn s" id="s-ersbtn">⌫ ممحاة</button><button class="sbl-btn s" id="s-undobtn" title="رجّع آخر خط اتمسح">↺ تراجع</button><button class="sbl-btn s" id="s-colbtn" title="لون القلم">🎨</button><button class="sbl-btn s" id="s-chatbtn">💬 الشات</button></div>'
    +'<div class="sbl-stu-main"><canvas id="s-cv"></canvas><div class="sbl-lock" id="s-lock">القلم مقفول — المدرس لسه ماسمحش لك</div></div>'
    +'<div class="sbl-stu-side sbl-side-collapsed" id="s-side">'
      +'<button type="button" class="sbl-side-hd" id="s-sidebtn" aria-expanded="false"><span>🎚️ الصوت والشات</span><span class="sbl-side-arrow">▾</span></button>'
@@ -590,6 +592,7 @@ function startStudent(opts){
     ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height);
     drawBase();
     drawTeacher();
+    for(var ci=0;ci<clsStrokes.length;ci++) paint(clsStrokes[ci]);   /* b61: كتابة الزمايل */
     strokes.forEach(paint);
     if(mine) paint(mine);
   }
@@ -609,6 +612,24 @@ function startStudent(opts){
   if(m.length===2){ ctx.lineTo(m[1][0],m[1][1]); return; }
   for(var i=1;i<m.length-1;i++){ var mx=(m[i][0]+m[i+1][0])/2, my=(m[i][1]+m[i+1][1])/2; ctx.quadraticCurveTo(m[i][0],m[i][1],mx,my); }
   var L=m[m.length-1]; ctx.quadraticCurveTo(L[0],L[1],L[0],L[1]); }
+/* ===== b61: كتابة الزمايل — محفوظة عشان تترسم تاني وتتمسح بالـid ===== */
+  function clsAdd(s){
+    if(!s||!s.id) return;
+    for(var i=0;i<clsStrokes.length;i++){ if(clsStrokes[i].id===s.id) return; }
+    clsStrokes.push({id:s.id, name:s.name||'', ar:s.ar, color:s.color, w:s.w, pts:(s.pts||[]).slice()});
+    if(clsStrokes.length>1500) clsStrokes.shift();
+  }
+  function clsErase(ids){
+    var set=Object.create(null); (ids||[]).forEach(function(x){ set[x]=1; });
+    var n=clsStrokes.length;
+    clsStrokes=clsStrokes.filter(function(x){ return !set[x.id]; });
+    return n-clsStrokes.length;
+  }
+  function clsEraseByName(name){
+    var n=clsStrokes.length;
+    clsStrokes=clsStrokes.filter(function(x){ return (x.name||'')!==name; });
+    return n-clsStrokes.length;
+  }
 function paintStream(kind, s){
     var stuPaths = window.__sblStuPaths || (window.__sblStuPaths = {});
     if(!s||!s.id) return;
@@ -625,7 +646,7 @@ function paintStream(kind, s){
       ctx.stroke(); return;
     }
     if(kind==='st-begin'||!st){ if(!pts.length) return; st=stuPaths[s.id]={ar:s.ar,lastRaw:pts[0],last:sblFit([pts[0]],s.ar,cv.width,cv.height)[0]};
-      window.__tAcc=window.__tAcc||{}; window.__tAcc[s.id]={ar:s.ar,color:s.color,w:s.w,pts:(s.pts||[]).slice()}; pts=pts.slice(1); }
+      window.__tAcc=window.__tAcc||{}; window.__tAcc[s.id]={id:s.id,name:s.name||'',ar:s.ar,color:s.color,w:s.w,pts:(s.pts||[]).slice()}; pts=pts.slice(1); }
     else if(window.__tAcc&&window.__tAcc[s.id]&&s.pts){ for(var z=0;z<s.pts.length;z++) window.__tAcc[s.id].pts.push(s.pts[z]); }
     if(pts.length){
       var m=sblFit(pts,s.ar,cv.width,cv.height);
@@ -635,8 +656,7 @@ function paintStream(kind, s){
     }
     if(kind==='st-end'||kind==='stroke'){
       var acc=window.__tAcc&&window.__tAcc[s.id];
-      if(acc){ (window.__tStrokes=window.__tStrokes||[]).push(acc); if(window.__tStrokes.length>2000) window.__tStrokes.shift(); delete window.__tAcc[s.id]; }
-      if(kind==='stroke'){ (window.__tStrokes=window.__tStrokes||[]).push({ar:s.ar,color:s.color,w:s.w,pts:(s.pts||[]).slice()}); }
+      if(acc){ if(acc.name){ clsAdd(acc); } else { (window.__tStrokes=window.__tStrokes||[]).push(acc); if(window.__tStrokes.length>2000) window.__tStrokes.shift(); } delete window.__tAcc[s.id]; }   /* b61: كتابة الزميل لطبقتها */
       delete stuPaths[s.id];
     }
   }
@@ -685,7 +705,7 @@ function paintStream(kind, s){
   function setTalk(t){ allowed=!!t; want=!!t; applyTalk();
     toast(t?'المايك شغال — تقدر تتكلم':'المدرس قفل المايك'); }
 
-  var attemptToken=0, retryTimer=null, joined=false, sessionClosed=false, joining=false;
+  var attemptToken=0, retryTimer=null, joined=false, sessionClosed=false, joining=false, kickedOut=false;
   var sid=(function(){/* FIX b36: الهوية تتخزن في localStorage مش sessionStorage — عشان لو الطالب قفل الصفحة ورجع، المدرس يعرفه ويكمّل السماح بدل ما يبقى طالب جديد */
     try{var v=localStorage.getItem('sbl_sid')||sessionStorage.getItem('sbl_sid');if(v&&/^[0-9a-f]{32}$/.test(v)){try{localStorage.setItem('sbl_sid',v);}catch(e){}return v;}}catch(e){}
     var nn=Array.from(crypto.getRandomValues(new Uint8Array(16)),function(x){return x.toString(16).padStart(2,'0');}).join('');
@@ -789,15 +809,18 @@ function paintStream(kind, s){
     }
     else if(d.t==='clear-teacher-layer'){ window.__tStrokes=[]; window.__tAcc={}; try{ replayAll(); }catch(e){} }
     /* FIX b38: المدرس لما يمسح كتابة الطلبة، الصفحة عند الطالب تمسح كمان (كانت بتفضل زي ما هي) */
-    else if(d.t==='clr-all'){ strokes=[]; mine=null; window.__sblStuPaths={}; window.__tStrokes=[]; window.__tAcc={}; try{ replayAll(); }catch(e){} try{ toast('المدرس مسح الكتابة'); }catch(e){} }
+    else if(d.t==='clr-all'){ strokes=[]; mine=null; clsStrokes=[]; undoStack=[]; window.__sblStuPaths={}; window.__tStrokes=[]; window.__tAcc={}; try{ replayAll(); }catch(e){} try{ toast('المدرس مسح الكتابة'); }catch(e){} }
     else if(d.t==='st-begin'||d.t==='st-part'||d.t==='st-end'){ paintStream(d.t, d.s); }
-    else if(d.t==='stroke'){ paintStream('stroke', d.s); }
+    else if(d.t==='stroke'){ if(d.s&&d.s.name) clsAdd(d.s); paintStream('stroke', d.s); }
+    /* b61: زميل مسح خط من كتابته / مسح كتابته كلها — يتشال من صفحتي كمان */
+    else if(d.t==='erase-student'){ var _en=clsErase(d.ids); try{ if(_en) redraw(); }catch(e){} }
+    else if(d.t==='clear-mine'){ if(d.name){ var _cn=clsEraseByName(d.name); try{ if(_cn) redraw(); }catch(e){} } }
     else if(d.t==='key'){
       var im=new Image(), stamp=++keySeq;
       im.onload=function(){
         if(stamp!==keySeq) return;
         baseImg=im;
-        window.__tStrokes=[]; window.__tAcc={}; window.__sblStuPaths={}; if(resetAtKey) strokes=[];
+        window.__tStrokes=[]; window.__tAcc={}; window.__sblStuPaths={}; if(resetAtKey){ strokes=[]; clsStrokes=[]; undoStack=[]; }   /* b61: جلسة جديدة = صفحة نضيفة */
         resetAtKey=false;
         try{ var ar=(im.naturalWidth||im.width)/(im.naturalHeight||im.height);
           if(ar>0 && Math.abs(ar-(window.__lastBoardAR||0))>0.01){ window.__lastBoardAR=ar; window.__forceFit=true; fit(); } }catch(e){} /* FIX: re-fit when the board aspect ratio changes */
@@ -811,6 +834,15 @@ function paintStream(kind, s){
       sessionClosed=true; ++attemptToken; clearTimeout(retryTimer); clearTransport();
       $('s-conn').textContent='الجلسة اتقفلت'; $('s-conn').className='sbl-pill bad'; setTalk(false);
       if(mic) mic.getTracks().forEach(function(track){track.stop();});
+    }
+    else if(d.t==='kicked'){
+      /* b60-kick: المدرس طردني — قفل كل حاجة واعرض شاشة الإخراج، ومفيش أي إعادة محاولة */
+      if(kickedOut) return;
+      kickedOut=true; sessionClosed=true; ++attemptToken; clearTimeout(retryTimer);
+      try{ clearTransport(); }catch(e){}
+      try{ setTalk(false); }catch(e){}
+      if(mic) try{ mic.getTracks().forEach(function(track){try{track.stop();}catch(e){}}); }catch(e){}
+      showKicked();
     }
     else if(d.t==='sdp'){ window.__gotSdp=(window.__gotSdp||0)+1; onOffer(d.sdp,recover); }
     else if(d.t==='ice'&&d.c){
@@ -921,6 +953,7 @@ function paintStream(kind, s){
     if(i<0) return false;
     var s=strokes[i];
     strokes.splice(i,1);
+    try{ undoStack.push(s); if(undoStack.length>60) undoStack.shift(); }catch(e){}   /* b61: للتراجع */
     try{ window.__myStrokes=(window.__myStrokes||[]).filter(function(z){ return z!==s; }); }catch(e){}
     redraw();
     try{ var m={t:'erase-mine', ids:[s.id]}; window.__stuSent.push(m); sig(m); }catch(e){}
@@ -932,6 +965,7 @@ function paintStream(kind, s){
       var _m=window.__myStrokes||[];
       var ids=_m.map(function(x){ return x.id; });
       strokes=strokes.filter(function(x){ return _m.indexOf(x)<0 && !x.__mine; });
+      try{ _m.forEach(function(z){ undoStack.push(z); }); if(undoStack.length>60) undoStack.splice(0,undoStack.length-60); }catch(e){}
       window.__myStrokes=[];
       if(ids.length){ var m={t:'erase-mine', ids:ids}; window.__stuSent.push(m); sig(m); }
       n=ids.length;
@@ -945,6 +979,53 @@ function paintStream(kind, s){
     try{ cv.style.cursor = erasing?'cell':'crosshair'; }catch(e){}
     if(erasing) toast('الممحاة شغالة — المس كتابتك بس');
   }
+  /* ===== b61: لون قلم الطالب ===== */
+  var palBox=null;
+  function paintColBtn(){ try{ var b=$('s-colbtn'); if(b){ b.style.background=penColor; b.style.color='#fff'; b.style.borderColor=penColor; } }catch(e){} }
+  function setPenColor(c, silent){
+    if(!/^#[0-9a-f]{6}$/i.test(c||'')) return;
+    penColor=c.toLowerCase();
+    try{ localStorage.setItem('sbl_pen_color',penColor); }catch(e){}
+    paintColBtn();
+    try{ var i2=$('s-colorin'); if(i2) i2.value=penColor; }catch(e){}
+    if(!silent) toast('لون القلم اتغير');
+  }
+  function buildPalette(){
+    if(palBox) return palBox;
+    palBox=document.createElement('div'); palBox.id='s-pal';
+    palBox.style.cssText='position:fixed;top:42px;inset-inline-end:8px;z-index:2147483003;background:#fff;border:1px solid #d7dee8;border-radius:12px;padding:8px;box-shadow:0 10px 26px rgba(18,35,61,.18);display:none;grid-template-columns:repeat(5,26px);gap:6px;font-family:inherit';
+    ['#7d3c98','#12233d','#b00020','#14663a','#1d4ed8','#c2410c','#c9a227','#0f766e','#e11d48','#6b7280'].forEach(function(c){
+      var b=document.createElement('button'); b.type='button'; b.setAttribute('data-c',c);
+      b.style.cssText='width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c3cddb;background:'+c+';cursor:pointer;padding:0';
+      b.onclick=function(){ setPenColor(c); try{ palBox.style.display='none'; }catch(e){} };
+      palBox.appendChild(b);
+    });
+    var inp=document.createElement('input'); inp.type='color'; inp.id='s-colorin'; inp.value=penColor;
+    inp.style.cssText='grid-column:1 / span 5;width:100%;height:30px;border:1px solid #c3cddb;border-radius:8px;background:#fff;padding:0;cursor:pointer';
+    inp.oninput=function(){ setPenColor(inp.value,true); };
+    palBox.appendChild(inp);
+    document.body.appendChild(palBox);
+    return palBox;
+  }
+  $('s-colbtn').onclick=function(){
+    var p=buildPalette();
+    p.style.display=(p.style.display==='grid')?'none':'grid';
+  };
+  paintColBtn();
+
+  /* b61: تراجع — يرجّع آخر خط اتمسح ويرجّعه للمدرس والزمايل */
+  function undoErase(){
+    if(!undoStack.length){ toast('مفيش حاجة ترجعها'); return false; }
+    var s=undoStack.pop();
+    s.__mine=true;
+    strokes.push(s);
+    (window.__myStrokes=window.__myStrokes||[]).push(s);
+    redraw();
+    try{ var m={t:'stroke', s:{id:s.id, ar:s.ar, color:s.color, w:s.w, pts:(s.pts||[]).slice()}}; window.__stuSent.push(m); sig(m); }catch(e){}
+    toast('رجّعت الخط');
+    return true;
+  }
+  $('s-undobtn').onclick=function(){ undoErase(); };
   $('s-clearbtn').onclick=function(){
     var _n=eraseAllMine();
     try{ sig({t:'clear-mine'}); }catch(e){}
@@ -976,7 +1057,7 @@ function paintStream(kind, s){
     }
     if(!write){ toast('مش مسموح لك تكتب — استنى المدرس يسمح لك'); return; }
     var r=cv.getBoundingClientRect();
-    mine={id:'s'+Date.now()+Math.floor(Math.random()*999),color:'#7d3c98',w:(2.4/1366),ar:boardARForInk(),pts:[boardPoint(e)]};
+    mine={id:'s'+Date.now()+Math.floor(Math.random()*999),color:penColor,w:(2.4/1366),ar:boardARForInk(),pts:[boardPoint(e)]};
     window.__stuPend=[mine.pts[0]]; window.__stuLastSend=0;
     try{ cv.setPointerCapture(e.pointerId); }catch(x){}
     sig({t:'st-begin', s:{id:mine.id, ar:mine.ar, color:mine.color, w:mine.w, pts:[mine.pts[0]]}});
@@ -1022,6 +1103,12 @@ function paintStream(kind, s){
           return {all:strokes.length,mine:window.__myStrokes.length};
         },
         eraseAt:function(nx,ny){ return eraseAtPoint(nx*cv.width, ny*cv.height); },
+        clsCount:function(){ return clsStrokes.length; },
+        clsList:function(){ return clsStrokes.map(function(x){ return {id:x.id,name:x.name||'',color:x.color||''}; }); },
+        pen:function(){ return penColor; },
+        undoCnt:function(){ return undoStack.length; },
+        undo:function(){ return undoErase(); },
+        ink:function(){ try{ var d=ctx.getImageData(0,0,cv.width,cv.height).data; var n=0; for(var i=0;i<d.length;i+=4){ if(d[i]!==255||d[i+1]!==255||d[i+2]!==255) n++; } return n; }catch(e){ return -1; } },
         eraseAll:function(){ return eraseAllMine(); },
         toggle:function(v){ setErasing(v); return erasing; },
         count:function(){ return {all:strokes.length,mine:(window.__myStrokes||[]).length}; },
@@ -1051,6 +1138,21 @@ function paintStream(kind, s){
     }catch(e){}
   },300);
 
+  /* b60-kick: شاشة الطالب المطرود */
+  function showKicked(){
+    try{ var _j=$('s-join'); if(_j) _j.style.display='none'; }catch(e){}
+    var old=document.getElementById('s-kicked'); if(old&&old.parentNode) old.parentNode.removeChild(old);
+    var d=document.createElement('div');
+    d.id='s-kicked'; d.setAttribute('role','alert');
+    d.style.cssText="position:fixed;inset:0;z-index:2147483600;background:#0b1729;color:#fff;display:flex;align-items:center;justify-content:center;padding:22px;direction:rtl;text-align:center;font-family:'Noto Kufi Arabic',system-ui,Tahoma,sans-serif";
+    d.innerHTML='<div style="max-width:420px">'
+      +'<div style="font-size:58px;line-height:1">🚫</div>'
+      +'<h2 style="margin:16px 0 10px;font-size:23px;font-weight:800">تم إخراجك من الحصة</h2>'
+      +'<p style="margin:0;font-size:15px;line-height:1.9;color:#c7d5e8">المدرس خرّجك من الحصة. مش هتقدر ترجع للحصة دي.</p>'
+      +'<p style="margin:16px 0 0;font-size:12.5px;line-height:1.8;color:#8ba0bb">لو ده حصل بالغلط، كلّم المدرس.</p>'
+      +'</div>';
+    document.body.appendChild(d);
+  }
   $('s-go').onclick=join;
   $('s-nm-in').addEventListener('keydown',function(e){ if(e.key==='Enter') join(); });
   fit(); setPerm(true); setTalk(false);
