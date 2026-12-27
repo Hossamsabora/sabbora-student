@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <title>سبورة إنفينيتي — فصل مباشر</title>
 <script>function sblSidGet(){try{var k='sbl_sid',v=localStorage.getItem(k);if(!v){v='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem(k,v)}return v}catch(e){return 'nosid'}}window.sblSidGet=sblSidGet;</script><style>html,body{margin:0;height:100%;background:#eef1f5}</style>
 <script>window.SABBORA_SIGNAL={host:'sabbora-signal.onrender.com',port:443,path:"/",secure:true,key:'sabbora'};</script>
@@ -71,6 +71,54 @@
   document.addEventListener('touchstart',function(){ unlock(true); },true);
 })();
 </script>
+<style id="sbl-fitfix-b43">
+/* ===== b43: السبورة تملأ الشاشة (لابتوب + موبايل) — layout/CSS بس، مفيش أي لمس لمسار الصوت ===== */
+html{height:100%}
+body:has(.sbl-stu-wrap){height:100vh;height:100dvh;margin:0;overflow:hidden;overscroll-behavior:none}
+.sbl-stu-wrap{position:fixed!important;inset:0!important;display:flex!important;flex-direction:column!important;
+  height:100vh!important;height:100dvh!important;overflow:hidden;overscroll-behavior:none;background:#eef1f5;
+  font-family:'Noto Kufi Arabic',system-ui,Tahoma,sans-serif;direction:rtl;z-index:1;
+  padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+/* الشريط العلوي: سطر واحد مضغوط بيسكرول أفقي بدل ما ياخد ٣ سطور */
+.sbl-stu-wrap>.sbl-stu-bar{flex:0 0 auto;display:flex;align-items:center;background:#12233d;color:#fff;z-index:3;
+  flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  padding:4px 6px;gap:6px;font-size:11.5px;white-space:nowrap}
+.sbl-stu-wrap>.sbl-stu-bar::-webkit-scrollbar{display:none}
+.sbl-stu-wrap>.sbl-stu-bar>*{flex:0 0 auto}
+.sbl-stu-wrap>.sbl-stu-bar .sp{flex:1 0 4px;min-width:4px}
+.sbl-stu-wrap>.sbl-stu-bar b{font-size:12px}
+.sbl-stu-wrap>.sbl-stu-bar .sbl-btn.s{padding:4px 8px;font-size:11.5px}
+.sbl-fsbtn{background:#c9a227!important;color:#1a1403!important;border-color:#c9a227!important;font-weight:800!important}
+.sbl-fsbtn.sbl-fs-on{background:#12233d!important;color:#fff!important;border-color:#12233d!important}
+.sbl-rotbtn{display:none!important;font-size:14px!important;padding:3px 7px!important}
+@media (pointer:coarse){.sbl-stu-wrap>.sbl-stu-bar .sbl-rotbtn{display:inline-block!important}}
+/* منطقة السبورة: تاخد كل الفاضي، من غير هوامش ولا حد أدنى بيعمل سكرول */
+.sbl-stu-wrap>.sbl-stu-main{flex:1 1 auto!important;min-height:0!important;padding:2px!important}
+/* لوحة الصوت/الشات: مطوية افتراضيًا وسطر واحد بس */
+.sbl-stu-wrap>.sbl-stu-side{flex:0 0 auto!important;max-height:34vh!important;overflow:auto;padding:0!important;
+  transition:max-height .18s ease}
+.sbl-stu-wrap>.sbl-stu-side .sbl-kv{padding:3px 10px}
+.sbl-stu-wrap>.sbl-stu-side .sbl-chat{margin:6px 8px 0;height:132px}
+.sbl-stu-wrap>.sbl-stu-side .sbl-row{margin:6px 8px 8px}
+.sbl-side-hd{display:flex;align-items:center;gap:8px;width:100%;height:32px;box-sizing:border-box;border:0;
+  border-bottom:1px solid #e3e9f2;background:#f2f5f9;color:#33455f;
+  font:700 11.5px/1 'Noto Kufi Arabic',system-ui,Tahoma,sans-serif;padding:0 10px;cursor:pointer;text-align:start;direction:rtl}
+.sbl-side-hd .sbl-side-arrow{margin-inline-start:auto;transition:transform .18s}
+.sbl-stu-side:not(.sbl-side-collapsed) .sbl-side-arrow{transform:rotate(180deg)}
+.sbl-stu-side.sbl-side-collapsed{max-height:32px!important;overflow:hidden}
+/* وضع ملء الشاشة البديل (آيفون / متصفح رفض الـFullscreen API) */
+.sbl-stu-wrap.sbl-immersive>.sbl-stu-bar,.sbl-stu-wrap.sbl-immersive>.sbl-stu-side{display:none!important}
+.sbl-stu-wrap.sbl-immersive>.sbl-stu-main{padding:0!important}
+.sbl-fs-mini{display:none;position:fixed;top:calc(6px + env(safe-area-inset-top));inset-inline-start:6px;z-index:2147483002;
+  gap:6px;background:rgba(18,35,61,.72);border:1px solid #ffffff33;border-radius:999px;padding:4px 6px;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.sbl-stu-wrap.sbl-immersive .sbl-fs-mini{display:flex}
+.sbl-fs-mini button{border:0;background:#ffffff1a;color:#fff;border-radius:999px;width:34px;height:32px;font-size:15px;
+  line-height:1;cursor:pointer;font-family:inherit}
+.sbl-fs-mini button:active{background:#ffffff33}
+@media (max-height:430px){.sbl-stu-wrap>.sbl-stu-bar{padding:2px 6px;font-size:11px}
+  .sbl-stu-side.sbl-side-collapsed{max-height:30px!important}}
+</style>
 </head>
 <body>
 <script>
@@ -471,9 +519,10 @@ function startStudent(opts){
 
   var wrap=document.createElement('div'); wrap.className='sbl-stu-wrap';
   wrap.innerHTML=''
-   +'<div class="sbl-stu-bar"><b>سبورة إنفينيتي</b><span class="sbl-pill" id="s-conn">بيدخل…</span><span class="sbl-pill" id="s-perm">القلم: مقفول</span><span class="sbl-pill" id="s-mic">المايك: مقفول</span><span class="sbl-pill" id="s-micstat">مش بيبعت</span><span class="sp"></span><span class="sbl-pill" id="s-nm">—</span><button class="sbl-btn s" id="s-micbtn">🎤</button><button class="sbl-btn s" id="s-spkbtn">🔊</button><button class="sbl-btn s" id="s-clearbtn">🧽 مسح كتابتي</button><button class="sbl-btn s" id="s-ersbtn">⌫ ممحاة</button><button class="sbl-btn s" id="s-chatbtn">💬 الشات</button></div>'
+   +'<div class="sbl-stu-bar"><b>سبورة إنفينيتي</b><button type="button" class="sbl-btn s sbl-fsbtn" id="s-fsbtn" aria-pressed="false" title="ملء الشاشة">⤢ ملء الشاشة</button><button type="button" class="sbl-btn s sbl-rotbtn" id="s-rotbtn" title="تدوير الشاشة">⟳</button><span class="sbl-pill" id="s-conn">بيدخل…</span><span class="sbl-pill" id="s-perm">القلم: مقفول</span><span class="sbl-pill" id="s-mic">المايك: مقفول</span><span class="sbl-pill" id="s-micstat">مش بيبعت</span><span class="sp"></span><span class="sbl-pill" id="s-nm">—</span><button class="sbl-btn s" id="s-micbtn">🎤</button><button class="sbl-btn s" id="s-spkbtn">🔊</button><button class="sbl-btn s" id="s-clearbtn">🧽 مسح كتابتي</button><button class="sbl-btn s" id="s-ersbtn">⌫ ممحاة</button><button class="sbl-btn s" id="s-chatbtn">💬 الشات</button></div>'
    +'<div class="sbl-stu-main"><canvas id="s-cv"></canvas><div class="sbl-lock" id="s-lock">القلم مقفول — المدرس لسه ماسمحش لك</div></div>'
-   +'<div class="sbl-stu-side" id="s-side">'
+   +'<div class="sbl-stu-side sbl-side-collapsed" id="s-side">'
+     +'<button type="button" class="sbl-side-hd" id="s-sidebtn" aria-expanded="false"><span>🎚️ الصوت والشات</span><span class="sbl-side-arrow">▾</span></button>'
      +'<div class="sbl-kv"><span>صوت المدرس</span><b><canvas class="sbl-meter" id="s-m1" width="220" height="26"></canvas></b></div>'
      +'<div class="sbl-kv"><span>صوت زميل بيتكلم</span><b><canvas class="sbl-meter" id="s-m2" width="220" height="26"></canvas></b></div>'
      +'<div class="sbl-kv"><span>مايكك</span><b><canvas class="sbl-meter" id="s-m3" width="220" height="26"></canvas></b></div>'
@@ -496,7 +545,7 @@ function startStudent(opts){
   }
   function fit(){
     var host=cv.parentNode, r=host.getBoundingClientRect();
-    var pad=16, W=Math.max(120,r.width-pad), H=Math.max(90,r.height-pad);
+    var pad=6, W=Math.max(120,r.width-pad), H=Math.max(90,r.height-pad);
     var ar=boardAR()||(1366/716);
     var hostW=Math.round(r.width), hostH=Math.round(r.height);
     var hasContent=!!(strokes.length||mine||baseImg||(window.__tStrokes||[]).length);
@@ -1473,6 +1522,116 @@ setInterval(function(){
   setInterval(place,600);
   addEventListener('resize',place);
   place();
+})();
+</script>
+<script id="sbl-fullscreen-b43">
+/* b43: زرار ملء الشاشة + طي لوحة الصوت — layout/UI بس، مفيش أي لمس لمسار الصوت أو المايك */
+(function(){
+  var d=document;
+  function el(id){ return d.getElementById(id); }
+  function wrapEl(){ return d.querySelector('.sbl-stu-wrap'); }
+  function fsEl(){ return d.fullscreenElement||d.webkitFullscreenElement||d.mozFullScreenElement||d.msFullscreenElement||null; }
+  var tEl=null,tT=null;
+  function say(msg,ms){
+    if(!tEl){ tEl=d.createElement('div'); tEl.id='sbl-fs-toast';
+      tEl.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:2147483003;background:#12233dee;color:#fff;padding:10px 16px;border-radius:12px;font:600 12.5px/1.6 \'Noto Kufi Arabic\',system-ui,Tahoma,sans-serif;max-width:92vw;text-align:center;box-shadow:0 8px 22px #0006;opacity:0;transition:opacity .2s;pointer-events:none';
+      d.body.appendChild(tEl); }
+    tEl.textContent=msg; tEl.style.opacity='1';
+    clearTimeout(tT); tT=setTimeout(function(){ tEl.style.opacity='0'; },ms||2800);
+  }
+  function refit(){
+    try{ window.__forceFit=true; window.dispatchEvent(new Event('resize')); }catch(e){}
+    setTimeout(function(){ try{ window.__forceFit=true; window.dispatchEvent(new Event('resize')); }catch(e){} },260);
+  }
+  function inImmersive(){ var w=wrapEl(); return !!(w&&w.classList.contains('sbl-immersive')); }
+  function paint(){
+    var b=el('s-fsbtn'); if(!b) return;
+    var on=!!fsEl()||inImmersive();
+    b.textContent=on?'✕ خروج من ملء الشاشة':'⤢ ملء الشاشة';
+    if(on) b.classList.add('sbl-fs-on'); else b.classList.remove('sbl-fs-on');
+    b.setAttribute('aria-pressed',on?'true':'false');
+  }
+  function immersive(msg){
+    var w=wrapEl(); if(!w) return;
+    w.classList.add('sbl-immersive'); paint(); refit();
+    if(msg) say(msg,4600);
+  }
+  function leaveImmersive(){
+    var w=wrapEl(); if(!w) return;
+    w.classList.remove('sbl-immersive'); paint(); refit();
+  }
+  function reqFs(){
+    var w=wrapEl(); if(!w) return;
+    var f=w.requestFullscreen||w.webkitRequestFullscreen||w.webkitRequestFullScreen||w.mozRequestFullScreen||w.msRequestFullscreen;
+    if(!f){ immersive('وضع ملء الشاشة — دوّر الموبايل أفقي لأكبر حجم. للخروج اضغط ✕.'); return; }
+    var p;
+    try{ p=f.call(w,{navigationUI:'hide'}); }catch(e){ p=null; }
+    if(p&&p.then){ p.then(function(){ paint(); refit(); }).catch(function(){ immersive('المتصفح رفض ملء الشاشة — دوس F11 من الكيبورد.'); }); }
+    else setTimeout(function(){ if(!fsEl()) immersive('المتصفح رفض ملء الشاشة — دوس F11 من الكيبورد.'); else { paint(); refit(); } },350);
+  }
+  var lastFs=0;
+  function toggleFs(){
+    var t0=Date.now(); if(t0-lastFs<400) return; lastFs=t0;
+    if(fsEl()){ var x=d.exitFullscreen||d.webkitExitFullscreen||d.mozCancelFullScreen||d.msExitFullscreen; try{ if(x) x.call(d); }catch(e){} return; }
+    if(inImmersive()){ leaveImmersive(); return; }
+    reqFs();
+  }
+  function rotate(){
+    var so=screen.orientation;
+    if(so&&so.lock){ so.lock('landscape').then(function(){ say('تم التدوير'); refit(); }).catch(function(){ say('مش قادر أدوّر أوتوماتيك — دوّر الموبايل بإيدك عشان السبورة تكبر.',3400); }); }
+    else say('دوّر الموبايل بإيدك عشان السبورة تكبر.',3400);
+  }
+  function openSide(){
+    var s=el('s-side'); if(!s) return;
+    s.classList.remove('sbl-side-collapsed');
+    var b=el('s-sidebtn'); if(b) b.setAttribute('aria-expanded','true');
+    refit();
+  }
+  var lastSide=0;
+  function toggleSide(){
+    var s=el('s-side'); if(!s) return;
+    var t1=Date.now(); if(t1-lastSide<350) return; lastSide=t1;
+    var col=s.classList.toggle('sbl-side-collapsed');
+    var b=el('s-sidebtn'); if(b) b.setAttribute('aria-expanded',col?'false':'true');
+    refit();
+  }
+  function mini(){
+    var w=wrapEl(); if(!w||el('s-fs-mini')) return;
+    var m=d.createElement('div'); m.className='sbl-fs-mini'; m.id='s-fs-mini';
+    m.innerHTML='<button type="button" id="s-fs-x" title="خروج">✕</button>'
+      +'<button type="button" id="s-fs-mic" title="المايك">🎤</button>'
+      +'<button type="button" id="s-fs-spk" title="الصوت">🔊</button>'
+      +'<button type="button" id="s-fs-rot" title="تدوير">⟳</button>';
+    w.appendChild(m);
+    m.querySelector('#s-fs-x').onclick=function(){ leaveImmersive(); };
+    m.querySelector('#s-fs-mic').onclick=function(){ var b=el('s-micbtn'); if(b) b.click(); };
+    m.querySelector('#s-fs-spk').onclick=function(){ var b=el('s-spkbtn'); if(b) b.click(); };
+    m.querySelector('#s-fs-rot').onclick=rotate;
+  }
+  function bind(){
+    var b=el('s-fsbtn'); if(!b) return false;
+    if(!b.__bound){ b.__bound=1; b.onclick=function(ev){ ev.preventDefault(); toggleFs(); }; }
+    var sb=el('s-sidebtn'); if(sb&&!sb.__bound){ sb.__bound=1; sb.onclick=toggleSide; }
+    var rb=el('s-rotbtn'); if(rb&&!rb.__bound){ rb.__bound=1; rb.onclick=rotate; }
+    var cb=el('s-chatbtn'); if(cb&&!cb.__bound){ cb.__bound=1; cb.addEventListener('click',function(){ setTimeout(openSide,0); }); }
+    var side=el('s-side');
+    if(side&&!side.__obs){ side.__obs=1; try{ new MutationObserver(function(){ if(side.querySelector('.sbl-chat')) openSide(); }).observe(side,{childList:true}); }catch(e){} }
+    mini(); paint(); return true;
+  }
+  d.addEventListener('fullscreenchange',function(){ paint(); refit(); });
+  d.addEventListener('webkitfullscreenchange',function(){ paint(); refit(); });
+  if(!bind()){ var iv=setInterval(function(){ if(bind()) clearInterval(iv); },400); setTimeout(function(){ clearInterval(iv); },30000); }
+  /* لو مساحة السبورة اتغيرت (طي اللوحة، ملء الشاشة، كيبورد الموبايل) نعيد حساب مقاس اللوحة فورًا */
+  try{
+    var mainEl=d.querySelector('.sbl-stu-main');
+    if(mainEl&&window.ResizeObserver){ var lastW=0,lastH=0;
+      new ResizeObserver(function(){ var r=mainEl.getBoundingClientRect();
+        if(Math.abs(r.width-lastW)<2&&Math.abs(r.height-lastH)<2) return;
+        lastW=r.width; lastH=r.height; refit(); }).observe(mainEl);
+    }
+  }catch(e){}
+  setTimeout(refit,400); setTimeout(refit,1400);
+  window.__sblFs={toggle:toggleFs,rotate:rotate,openSide:openSide};
 })();
 </script>
 </body>
