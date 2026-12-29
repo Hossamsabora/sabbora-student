@@ -530,8 +530,24 @@ function startStudent(opts){
      +'<div class="sbl-kv"><span>مايكك</span><b><canvas class="sbl-meter" id="s-m3" width="220" height="26"></canvas></b></div>'
    +'</div>'
    +'<div class="sbl-join" id="s-join"><div class="box"><h2>سبورة إنفينيتي</h2><p>اكتب اسمك واضغط دخول — الكود '+code+'</p>'
-   +'<input id="s-nm-in" placeholder="اسمك" autocomplete="off"><button class="sbl-btn g" id="s-go">دخول الجلسة</button></div></div>';
+   +'<input id="s-nm-in" placeholder="اسمك" autocomplete="off"><button class="sbl-btn g" id="s-go">دخول الجلسة</button><div id="s-ver" style="font-size:11px;opacity:.55;margin-top:10px;font-family:SabUI,Tahoma,sans-serif">نسخة 62</div></div></div>';
   document.body.appendChild(wrap);
+  /* b63: لو فيه نسخة أحدث على السيرفر، قول للطالب */
+  (function(){
+    var MYVER=62;
+    try{
+      fetch('ver.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
+        var v=parseInt(String(t).trim(),10);
+        if(!v||!(v>MYVER)) return;
+        var bar=document.createElement('div'); bar.id='s-newver';
+        bar.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483000;background:#7c2d12;color:#fff;border-radius:12px;padding:10px 12px;font:700 13px SabUI,Tahoma,sans-serif;display:flex;align-items:center;gap:10px;justify-content:space-between;box-shadow:0 6px 18px #0007';
+        bar.innerHTML='<span>فيه تحديث للصفحة (نسخة '+v+') — اعمل refresh</span>';
+        var btn=document.createElement('button'); btn.textContent='تحديث'; btn.style.cssText='background:#fff;color:#7c2d12;border:0;border-radius:9px;padding:6px 12px;font:800 13px SabUI,Tahoma,sans-serif';
+        btn.onclick=function(){ try{ location.reload(true); }catch(e){ location.reload(); } };
+        bar.appendChild(btn); document.body.appendChild(bar);
+      }).catch(function(){});
+    }catch(e){}
+  })();
 
   var $=function(id){return document.getElementById(id);};
   var cv=$('s-cv'), ctx=cv.getContext('2d');
