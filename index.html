@@ -530,11 +530,14 @@ function startStudent(opts){
      +'<div class="sbl-kv"><span>مايكك</span><b><canvas class="sbl-meter" id="s-m3" width="220" height="26"></canvas></b></div>'
    +'</div>'
    +'<div class="sbl-join" id="s-join"><div class="box"><h2>سبورة إنفينيتي</h2><p>اكتب اسمك واضغط دخول — الكود '+code+'</p>'
-   +'<input id="s-nm-in" placeholder="اسمك" autocomplete="off"><button class="sbl-btn g" id="s-go">دخول الجلسة</button><div id="s-ver" style="font-size:11px;opacity:.55;margin-top:10px;font-family:SabUI,Tahoma,sans-serif">نسخة 62</div></div></div>';
+   +'<input id="s-nm-in" placeholder="اسمك" autocomplete="off"><button class="sbl-btn g" id="s-go">دخول الجلسة</button><div id="s-ver" style="font-size:11px;opacity:.55;margin-top:10px;font-family:SabUI,Tahoma,sans-serif">نسخة 63</div></div></div>';
   document.body.appendChild(wrap);
+  /* FIX b63: صحّي سيرفر الإشارة بدري — أول ما شاشة الدخول تفتح، عشان الطالب مايستناش دقيقة */
+  function warmSignal(){ try{ fetch('https://sabbora-signal.onrender.com/health',{mode:'no-cors',cache:'no-store'}).catch(function(){}); }catch(e){} }
+  warmSignal();
   /* b63: لو فيه نسخة أحدث على السيرفر، قول للطالب */
   (function(){
-    var MYVER=62;
+    var MYVER=63;
     try{
       fetch('ver.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
         var v=parseInt(String(t).trim(),10);
@@ -775,6 +778,7 @@ function paintStream(kind, s){
     levelMeter($('s-m3'),function(){return mic;});
     levelMeter($('s-m1'),function(){return teacherStream;});
     levelMeter($('s-m2'),function(){return classStream;});
+    try{ warmSignal(); }catch(e){}
     acquireMic(function(){ applyTalk(); });
     joinTry(name,0);
   }
@@ -786,6 +790,7 @@ function paintStream(kind, s){
     pill.className='sbl-pill';
     function current(){return token===attemptToken&&!sessionClosed;}
     function lost(restart){
+      clearTimeout(slowNote);
       if(!current()) return;
       ++attemptToken; clearTimeout(guard); clearTransport();
       var next=restart?0:attempt+1;
@@ -800,7 +805,8 @@ function paintStream(kind, s){
     }
     try{ peer=new Peer(peerOptsFor(h)); }catch(e){ lost(false); return; }
     var p=peer;
-    guard=setTimeout(function(){lost(false);},attempt!==0?25000:45000);
+    guard=setTimeout(function(){lost(false);},attempt!==0?25000:75000);
+    var slowNote=setTimeout(function(){ if(current()&&!joined){ pill.textContent='السيرفر بيصحى… استنى لحد دقيقة'; pill.className='sbl-pill'; } },10000);
     p.on('disconnected',function(){lost(!!(conn&&conn.open));});
     p.on('close',function(){lost(!!(conn&&conn.open));});
     p.on('error',function(e){
@@ -809,7 +815,7 @@ function paintStream(kind, s){
     });
     p.on('open',function(){
       if(!current()||peerOpened) return;
-      peerOpened=true; clearTimeout(guard);
+      peerOpened=true; clearTimeout(guard); clearTimeout(slowNote);
       var active;
       try{ active=conn=p.connect('sabbora-live-'+code,{reliable:true}); }catch(e){ lost(false); return; }
       if(!active){ lost(false); return; }
@@ -819,7 +825,7 @@ function paintStream(kind, s){
       active.on('error',function(){lost(joined&&guard===null);});
       active.on('open',function(){
         if(!current()) return;
-        clearTimeout(guard); guard=null;
+        clearTimeout(guard); clearTimeout(slowNote); guard=null;
         try{localStorage.setItem('sbl_ok_host',h);}catch(e){}
         firstTalkAfterReconnect=resetAtKey=joined;
         joined=true;
