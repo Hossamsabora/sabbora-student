@@ -521,7 +521,7 @@ function startStudent(opts){
 
   var wrap=document.createElement('div'); wrap.className='sbl-stu-wrap';
   wrap.innerHTML=''
-   +'<div class="sbl-stu-bar"><b>سبورة إنفينيتي</b><button type="button" class="sbl-btn s sbl-fsbtn" id="s-fsbtn" aria-pressed="false" title="ملء الشاشة">⤢ ملء الشاشة</button><button type="button" class="sbl-btn s sbl-rotbtn" id="s-rotbtn" title="تدوير الشاشة">⟳</button><span class="sbl-pill" id="s-conn">بيدخل…</span><span class="sbl-pill" id="s-perm">القلم: مقفول</span><span class="sbl-pill" id="s-mic">المايك: مقفول</span><span class="sbl-pill" id="s-micstat">مش بيبعت</span><span class="sp"></span><span class="sbl-pill" id="s-nm">—</span><button class="sbl-btn s" id="s-micbtn">🎤</button><button class="sbl-btn s" id="s-spkbtn">🔊</button><button class="sbl-btn s" id="s-clearbtn">🧽 مسح كتابتي</button><button class="sbl-btn s" id="s-ersbtn">⌫ ممحاة</button><button class="sbl-btn s" id="s-undobtn" title="رجّع آخر خط اتمسح">↺ تراجع</button><button class="sbl-btn s" id="s-colbtn" title="لون القلم">🎨</button><button class="sbl-btn s" id="s-chatbtn">💬 الشات</button></div>'
+   +'<div class="sbl-stu-bar"><b>سبورة إنفينيتي</b><button type="button" class="sbl-btn s sbl-fsbtn" id="s-fsbtn" aria-pressed="false" title="ملء الشاشة">⤢ ملء الشاشة</button><button type="button" class="sbl-btn s sbl-rotbtn" id="s-rotbtn" title="تدوير الشاشة">⟳</button><span class="sbl-pill" id="s-conn">بيدخل…</span><span class="sbl-pill" id="s-perm">القلم: مقفول</span><span class="sbl-pill" id="s-mic">المايك: مقفول</span><span class="sbl-pill" id="s-micstat">مش بيبعت</span><span class="sp"></span><span class="sbl-pill" id="s-nm">—</span><button class="sbl-btn s" id="s-micbtn">🎤</button><button class="sbl-btn s" id="s-spkbtn">🔊</button><button class="sbl-btn s" id="s-clearbtn">🧽 مسح كتابتي</button><button class="sbl-btn s" id="s-ersbtn">⌫ ممحاة</button><button class="sbl-btn s" id="s-undobtn" title="رجّع آخر خط اتمسح">↺ تراجع</button><button class="sbl-btn s" id="s-redobtn" title="إعادة آخر خط اترجع">↻ إعادة</button><button class="sbl-btn s" id="s-colbtn" title="لون القلم">🎨</button><button class="sbl-btn s" id="s-chatbtn">💬 الشات</button></div>'
    +'<div class="sbl-stu-main"><canvas id="s-cv"></canvas><div class="sbl-lock" id="s-lock">القلم مقفول — المدرس لسه ماسمحش لك</div></div>'
    +'<div class="sbl-stu-side sbl-side-collapsed" id="s-side">'
      +'<button type="button" class="sbl-side-hd" id="s-sidebtn" aria-expanded="false"><span>🎚️ الصوت والشات</span><span class="sbl-side-arrow">▾</span></button>'
@@ -674,6 +674,8 @@ function paintStream(kind, s){
       ctx.fillText(s.name, l[0]+5*DPR, l[1]-5*DPR); }
   }
   function sig(m){ if(conn&&conn.open){ try{ conn.send(m); }catch(e){} } }
+  /* b82: bridge so the sticker row can send on the live channel */
+  try{ window.__sblSend=function(m){ sig(m); }; }catch(e){}
 
   function setPerm(w){ write=!!w; var e=$('s-perm'); e.textContent='القلم: '+(write?'مسموح':'مقفول'); e.className='sbl-pill '+(write?'ok':'bad');
     var l=$('s-lock'); l.textContent = write?'القلم مفتوح — اكتب براحتك':'القلم مقفول — المدرس لسه ماسمحش لك'; l.className='sbl-lock'+(write?' ok':''); }
@@ -942,11 +944,43 @@ function paintStream(kind, s){
       var s=strokes[i];
       if(!s || !s.__mine || !s.pts || !s.pts.length) continue;
       var m=sblFit(s.pts, s.ar||(cv.width/(cv.height||1)), cv.width, cv.height);
-      var tol=Math.max(9, inkW(s, Math.max(cv.width,cv.height))*1.6 + 6);
+      var tol=Math.max(16, Math.min(cv.width,cv.height)*0.022, inkW(s, Math.max(cv.width,cv.height))*1.2 + 6);
       if(m.length===1){ var dx=m[0][0]-px, dy=m[0][1]-py; if(Math.sqrt(dx*dx+dy*dy)<=tol) return i; continue; }
       for(var k=1;k<m.length;k++){ if(segDist(px,py,m[k-1][0],m[k-1][1],m[k][0],m[k][1])<=tol) return i; }
     }
     return -1;
+  }
+  /* b82: الممحاة كانت بتحسب مكان الإصبع بإحداثيات الشاشة والخطوط بإحداثيات الكانفس،
+     فالمسح كان بيقع في مكان تاني (ومعاه كان بيعمل redraw كامل مع كل حركة = تقيلة).
+     دلوقتي النقطة بتتحوّل لنفس مساحة الخطوط، والرسم بيتجمّع في rAF، والإرسال دفعة واحدة. */
+  var __eraseTimer=null, __redrawRaf=0;
+  function scheduleRedraw(){
+    if(__redrawRaf) return;
+    __redrawRaf=(window.requestAnimationFrame||function(f){return setTimeout(f,16);})(function(){ __redrawRaf=0; try{ redraw(); }catch(e){} });
+  }
+  function queueEraseSend(id){
+    (window.__eraseIds=window.__eraseIds||[]).push(id);
+    if(!__eraseTimer) __eraseTimer=setTimeout(function(){
+      __eraseTimer=null;
+      var ids=window.__eraseIds||[]; window.__eraseIds=[];
+      if(!ids.length) return;
+      try{ var m={t:'erase-mine', ids:ids}; window.__stuSent.push(m); sig(m); }catch(e){}
+    }, 130);
+  }
+  function flushErase(){
+    if(!__eraseTimer) return;
+    clearTimeout(__eraseTimer); __eraseTimer=null;
+    var ids=window.__eraseIds||[]; window.__eraseIds=[];
+    if(!ids.length) return;
+    try{ var m={t:'erase-mine', ids:ids}; window.__stuSent.push(m); sig(m); }catch(e){}
+  }
+  function eraseAtEvent(e){
+    try{
+      var bp=boardPoint(e);
+      var ar=boardARForInk();
+      var m=sblFit([bp], ar, cv.width, cv.height)[0];
+      return eraseAtPoint(m[0], m[1]);
+    }catch(x){ return false; }
   }
   function eraseAtPoint(px,py){
     var i=hitOwn(px,py);
@@ -955,8 +989,9 @@ function paintStream(kind, s){
     strokes.splice(i,1);
     try{ undoStack.push(s); if(undoStack.length>60) undoStack.shift(); }catch(e){}   /* b61: للتراجع */
     try{ window.__myStrokes=(window.__myStrokes||[]).filter(function(z){ return z!==s; }); }catch(e){}
-    redraw();
-    try{ var m={t:'erase-mine', ids:[s.id]}; window.__stuSent.push(m); sig(m); }catch(e){}
+    scheduleRedraw();
+    queueEraseSend(s.id);
+    try{ redoStack.length=0; }catch(e){}
     return true;
   }
   function eraseAllMine(){
@@ -967,6 +1002,7 @@ function paintStream(kind, s){
       strokes=strokes.filter(function(x){ return _m.indexOf(x)<0 && !x.__mine; });
       try{ _m.forEach(function(z){ undoStack.push(z); }); if(undoStack.length>60) undoStack.splice(0,undoStack.length-60); }catch(e){}
       window.__myStrokes=[];
+      try{ redoStack.length=0; }catch(e){}
       if(ids.length){ var m={t:'erase-mine', ids:ids}; window.__stuSent.push(m); sig(m); }
       n=ids.length;
       replayAll();
@@ -1014,9 +1050,11 @@ function paintStream(kind, s){
   paintColBtn();
 
   /* b61: تراجع — يرجّع آخر خط اتمسح ويرجّعه للمدرس والزمايل */
+  var redoStack=[];   /* b82: إعادة — الخط اللي اترجع بالتراجع */
   function undoErase(){
     if(!undoStack.length){ toast('مفيش حاجة ترجعها'); return false; }
     var s=undoStack.pop();
+    try{ redoStack.push(s); if(redoStack.length>60) redoStack.shift(); }catch(e){}
     s.__mine=true;
     strokes.push(s);
     (window.__myStrokes=window.__myStrokes||[]).push(s);
@@ -1025,7 +1063,20 @@ function paintStream(kind, s){
     toast('رجّعت الخط');
     return true;
   }
+  function redoErase(){
+    if(!redoStack.length){ toast('مفيش حاجة تعيدها'); return false; }
+    var s=redoStack.pop();
+    /* الإعادة = ترجيع المسح اللي «تراجع» رجّعه */
+    strokes=strokes.filter(function(x){ return x!==s; });
+    try{ window.__myStrokes=(window.__myStrokes||[]).filter(function(z){ return z!==s; }); }catch(e){}
+    try{ undoStack.push(s); if(undoStack.length>60) undoStack.shift(); }catch(e){}
+    redraw();
+    try{ var m={t:'erase-mine', ids:[s.id]}; window.__stuSent.push(m); sig(m); }catch(e){}
+    toast('اتمسح تاني');
+    return true;
+  }
   $('s-undobtn').onclick=function(){ undoErase(); };
+  $('s-redobtn').onclick=function(){ redoErase(); };
   $('s-clearbtn').onclick=function(){
     var _n=eraseAllMine();
     try{ sig({t:'clear-mine'}); }catch(e){}
@@ -1050,13 +1101,14 @@ function paintStream(kind, s){
   cv.addEventListener('pointerdown',function(e){
     if(erasing){
       try{ cv.setPointerCapture(e.pointerId); }catch(x){}
-      var r0=cv.getBoundingClientRect();
-      var hit=eraseAtPoint(e.clientX-r0.left, e.clientY-r0.top);
+      var hit=eraseAtEvent(e);
+      flushErase();
       if(!hit) toast('ده مش خطك — مش هيتشال');
       return;
     }
     if(!write){ toast('مش مسموح لك تكتب — استنى المدرس يسمح لك'); return; }
     var r=cv.getBoundingClientRect();
+    try{ redoStack.length=0; }catch(x2){}
     mine={id:'s'+Date.now()+Math.floor(Math.random()*999),color:penColor,w:(2.4/1366),ar:boardARForInk(),pts:[boardPoint(e)]};
     window.__stuPend=[mine.pts[0]]; window.__stuLastSend=0;
     try{ cv.setPointerCapture(e.pointerId); }catch(x){}
@@ -1065,8 +1117,8 @@ function paintStream(kind, s){
   cv.addEventListener('pointermove',function(e){
     if(erasing){
       if(e.buttons===0 && e.pointerType==='mouse') return;
-      var rr=cv.getBoundingClientRect();
-      eraseAtPoint(e.clientX-rr.left, e.clientY-rr.top);
+      var evs=(e.getCoalescedEvents&&e.getCoalescedEvents().length)?e.getCoalescedEvents():[e];
+      for(var q=0;q<evs.length;q++){ eraseAtEvent(evs[q]); }
       return;
     }
     if(!mine) return;
@@ -1108,6 +1160,8 @@ function paintStream(kind, s){
         pen:function(){ return penColor; },
         undoCnt:function(){ return undoStack.length; },
         undo:function(){ return undoErase(); },
+        redo:function(){ return redoErase(); },
+        redoCnt:function(){ return redoStack.length; },
         ink:function(){ try{ var d=ctx.getImageData(0,0,cv.width,cv.height).data; var n=0; for(var i=0;i<d.length;i+=4){ if(d[i]!==255||d[i+1]!==255||d[i+2]!==255) n++; } return n; }catch(e){ return -1; } },
         eraseAll:function(){ return eraseAllMine(); },
         toggle:function(v){ setErasing(v); return erasing; },
@@ -1735,6 +1789,50 @@ setInterval(function(){
   setTimeout(refit,400); setTimeout(refit,1400);
   window.__sblFs={toggle:toggleFs,rotate:rotate,openSide:openSide};
 })();
+</script>
+<script id="hzstudentstickers">
+/* Student-side sticker bar for the live session.
+   Drop this in the student page (sabbora-student) as a <script> at the end of <body>.
+   It needs one thing from the page: a way to send a message to the teacher.
+   If the page exposes it as window.__sblSig(msg) it is used automatically;
+   otherwise set window.__sblSend = function(msg){ ...conn.send(msg)... } before this runs.
+
+   Message shape (the teacher board already handles it, no change needed there):
+     {t:'sticker', k:'laugh'|'heart'|'bravo'|'happy'|'sad'|'hand'}
+*/
+(function(){
+if(window.__hzStuStick)return; window.__hzStuStick=1;
+var SET={laugh:'\uD83D\uDE02',heart:'\u2764\uFE0F',bravo:'\uD83D\uDC4F',happy:'\uD83D\uDE42',sad:'\uD83D\uDE41',hand:'\u270B'};
+var NAME={laugh:'ضحك',heart:'قلب',bravo:'برافو',happy:'فرحان',sad:'زعلان',hand:'رفع إيد'};
+var ORDER=['laugh','heart','bravo','happy','sad','hand'];
+
+function send(msg){
+  try{
+    if(typeof window.__sblSend==='function'){ window.__sblSend(msg); return; }
+    if(typeof window.__sblSig==='function'){ window.__sblSig(msg); return; }
+  }catch(e){}
+}
+
+function build(){
+  var bar=document.querySelector('.sbl-stu-bar');
+  if(!bar||document.getElementById('hzsturo'))return;
+  var row=document.createElement('div'); row.id='hzsturo';
+  row.style.cssText='display:flex;gap:6px;align-items:center;padding:4px 0 6px;flex-wrap:wrap';
+  ORDER.forEach(function(k){
+    var b=document.createElement('button');
+    b.type='button'; b.title=NAME[k]; b.textContent=SET[k];
+    b.style.cssText='font-size:20px;line-height:1;background:#1b3157;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:6px 9px;cursor:pointer;min-width:42px;min-height:40px';
+    b.onclick=function(){
+      send({t:'sticker',k:k});
+      b.style.transform='scale(.92)'; setTimeout(function(){b.style.transform='none'},120);
+    };
+    row.appendChild(b);
+  });
+  bar.parentNode.insertBefore(row, bar.nextSibling);
+}
+setInterval(function(){ try{ build(); }catch(e){} }, 1500);
+})();
+
 </script>
 </body>
 </html>
