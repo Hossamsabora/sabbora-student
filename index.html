@@ -531,14 +531,14 @@ function startStudent(opts){
      +'<div class="sbl-kv"><span>مايكك</span><b><canvas class="sbl-meter" id="s-m3" width="220" height="26"></canvas></b></div>'
    +'</div>'
    +'<div class="sbl-join" id="s-join"><div class="box"><h2>سبورة إنفينيتي</h2><p>اكتب اسمك واضغط دخول — الكود '+code+'</p>'
-   +'<input id="s-nm-in" placeholder="اسمك" autocomplete="off"><button class="sbl-btn g" id="s-go">دخول الجلسة</button><div id="s-ver" style="font-size:11px;opacity:.55;margin-top:10px;font-family:SabUI,Tahoma,sans-serif">نسخة 68</div></div></div>';
+   +'<input id="s-nm-in" placeholder="اسمك" autocomplete="off"><button class="sbl-btn g" id="s-go">دخول الجلسة</button><div id="s-ver" style="font-size:11px;opacity:.55;margin-top:10px;font-family:SabUI,Tahoma,sans-serif">نسخة 70</div></div></div>';
   document.body.appendChild(wrap);
   /* FIX b63: صحّي سيرفر الإشارة بدري — أول ما شاشة الدخول تفتح، عشان الطالب مايستناش دقيقة */
   function warmSignal(){ try{ fetch('https://sabbora-signal.onrender.com/health',{mode:'no-cors',cache:'no-store'}).catch(function(){}); }catch(e){} }
   warmSignal();
   /* b63: لو فيه نسخة أحدث على السيرفر، قول للطالب */
   (function(){
-    var MYVER=68;
+    var MYVER=70;
     try{
       fetch('ver.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
         var v=parseInt(String(t).trim(),10);
@@ -845,6 +845,7 @@ function paintStream(kind, s){
     if(d.t==='key')window.__sbd.keys++; if(d.t==='stroke')window.__sbd.strokes++;
     if(d.t==='chat')window.__sbd.chats++; if(d.t&&d.t.indexOf('perm')===0)window.__sbd.perms++;
     if(d.t==='cur'||d.t==='sab-start'||d.t==='sab-stop'){ if(window.__sabShare) window.__sabShare.studentData(d); }
+    else if(d.t==='enc'||d.type==='enc'){ try{ window.__sabEnc(d); }catch(e){} }
     else if(d.t==='perm-write') setPerm(d.v);
     else if(d.t==='perm-talk'){
       if(firstTalkAfterReconnect){ firstTalkAfterReconnect=false; allowed=!!d.v; want=!!d.v; applyTalk(); /* FIX b36: auto-open mic after rejoin */ }
@@ -909,7 +910,13 @@ function paintStream(kind, s){
       var trs=media.getTransceivers();
       if(e.transceiver===trs[0]&&e.track.kind==='audio'){ teacherStream=new MediaStream([e.track]); teacherEl=mkAudio(teacherStream,!spkOn); }
       else if(e.transceiver===trs[1]&&e.track.kind==='audio'){ classStream=new MediaStream([e.track]); classEl=mkAudio(classStream,!spkOn); }
-      else if(e.transceiver===trs[3]&&e.track.kind==='video'&&window.__sabShare) window.__sabShare.stuVideo(e.track);
+      else if(e.transceiver===trs[3]&&e.track.kind==='video'){
+        /* v69: أقل تأخير ممكن للفيديو المشترك — بدل الـjitter buffer الافتراضي الكبير */
+        try{ if('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget=0; }catch(x){}
+        try{ e.receiver.playoutDelayHint=0; }catch(x){}
+        try{ window.__jit=e.receiver.jitterBufferTarget; }catch(x){}
+        if(window.__sabShare) window.__sabShare.stuVideo(e.track);
+      }
     };
     try{
       await media.setRemoteDescription(sdp);
@@ -1852,6 +1859,21 @@ setInterval(function(){
 .sbl-emof>.sbl-emo:active{background:#ffffff44}
 .sbl-emof.sbl-emof-hide{display:none!important}
 .sbl-stu-wrap.sbl-land .sbl-emof{bottom:calc(8px + env(safe-area-inset-bottom))}
+/* v70: السبورة ترجع تبان في وضع المشاركة الكاملة (كانت بتفضل 0x0 وdisplay:none) */
+#sab-stu-stage.sab-full-share{flex-direction:column!important}
+#sab-stu-stage.sab-full-share>.sbl-stu-main{display:flex!important;position:relative!important;inset:auto!important;flex:0 0 42%!important;min-height:0!important;min-width:0!important;z-index:1!important;background:#0f1c2e!important;padding:0!important}
+#sab-stu-stage.sab-full-share>#sab-received{display:block!important;flex:1 1 58%!important;min-height:0!important;border-inline-start:0!important;border-top:2px solid #425a7f!important}
+#sab-stu-stage.sab-full-share #s-cv{left:50%!important;top:50%!important}
+@media (orientation:landscape){
+ #sab-stu-stage.sab-full-share{flex-direction:row!important}
+ #sab-stu-stage.sab-full-share>.sbl-stu-main{flex:0 0 45%!important}
+ #sab-stu-stage.sab-full-share>#sab-received{flex:1 1 55%!important;border-top:0!important;border-inline-start:2px solid #425a7f!important}
+}
+#s-encb{position:fixed;left:50%;top:56px;transform:translate(-50%,-8px);max-width:84vw;z-index:2147482700;pointer-events:none;background:linear-gradient(135deg,#7c2d12,#b45309);border:1px solid #fbbf24aa;border-radius:16px;padding:8px 14px;color:#fff;text-align:center;box-shadow:0 10px 26px #0006;opacity:0;transition:opacity .22s,transform .22s;font:700 14px/1.5 'Noto Kufi Arabic',system-ui,Tahoma,sans-serif}
+#s-encb.on{opacity:1;transform:translate(-50%,0)}
+#s-encb .h{font-size:13px;letter-spacing:3px;opacity:.95}
+#s-encb .tx{margin-top:2px}
+#s-encb{top:46px!important;padding:5px 12px!important;border-radius:14px!important;max-width:78vw!important}
 </style>
 <script id="sbl-fit67js">
 (function(){
@@ -1888,6 +1910,15 @@ setInterval(function(){
  },true);
  setTimeout(sync,300); setTimeout(sync,1300);
  window.__sblFit67=sync;
+ /* v69: لما تخطيط المشاركة يتغيّر (sab-has-share / sab-full-share) الكانفس كان بيفضل ٠×٠ */
+ function kickAll(){ window.__forceFit=true; kick(); setTimeout(kick,220); setTimeout(kick,650); setTimeout(kick,1200); }
+ try{
+   var mo=new MutationObserver(function(){ kickAll(); });
+   var w0=d.querySelector('.sbl-stu-wrap'); if(w0) mo.observe(w0,{attributes:true,attributeFilter:['class']});
+   setTimeout(function(){ var st0=d.getElementById('sab-stu-stage'); if(st0) mo.observe(st0,{attributes:true,attributeFilter:['class']}); },1500);
+   setInterval(function(){ var st1=d.getElementById('sab-stu-stage'); if(st1&&!st1.__mo69){ st1.__mo69=1; mo.observe(st1,{attributes:true,attributeFilter:['class']}); } },1200);
+ }catch(e){}
+ window.__sblKick69=kickAll;
 })();
 </script>
 <script id="sbl-float68">
@@ -1934,6 +1965,48 @@ setInterval(function(){
  },true);
  setInterval(tick,1200); setTimeout(tick,400); setTimeout(tick,1500);
  window.__sblFloat68=tick;
+})();
+</script>
+<script id="sbl-enc70">
+/* v70: التشجيعات الناطقة — بانر + صوت عربي، بيستنى أول لمسة من الطالب */
+(function(){
+ var d=document, g=false, q=null, lastTxt='', lastAt=0;
+ function markG(){ if(g) return; g=true; if(q){ var t=q; q=null; speak(t); } }
+ ['pointerdown','touchstart','click','keydown'].forEach(function(ev){ d.addEventListener(ev,markG,{passive:true}); });
+ function banner(txt){
+   var el=d.getElementById('s-encb');
+   if(!el){ el=d.createElement('div'); el.id='s-encb'; d.body.appendChild(el); }
+   el.innerHTML='';
+   var h=d.createElement('div'); h.className='h'; h.textContent='\u{1F49B} \u{1F49B} \u{1F49B}';
+   var t=d.createElement('div'); t.className='tx'; t.textContent=txt;
+   el.appendChild(h); el.appendChild(t);
+   el.classList.add('on');
+   clearTimeout(el.__t); el.__t=setTimeout(function(){ el.classList.remove('on'); },4800);
+ }
+ function speak(txt){
+   try{
+     if(!('speechSynthesis' in window)) return false;
+     if(!g){ q=txt; return false; }
+     window.__encSpoken=(window.__encSpoken||[]).concat([txt]);
+     try{ speechSynthesis.cancel(); }catch(e){}
+     var u=new SpeechSynthesisUtterance(txt);
+     u.lang='ar-EG'; u.rate=1; u.pitch=1.05; u.volume=1;
+     speechSynthesis.speak(u);
+     lastAt=Date.now();
+     return true;
+   }catch(e){ return false; }
+ }
+ window.__sabEnc=function(msg){
+   if(!msg) return false;
+   var txt=String(msg.text||msg.msg||msg.message||msg.body||'').trim();
+   if(!txt) return false;
+   txt=txt.slice(0,200);
+   var now=Date.now();
+   if(txt===lastTxt && now-lastAt<1500) return false;   /* نفس الجملة ورا بعض = مرة واحدة */
+   lastTxt=txt;
+   banner(txt); speak(txt);
+   return true;
+ };
 })();
 </script>
 </body>
