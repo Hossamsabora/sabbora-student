@@ -531,14 +531,14 @@ function startStudent(opts){
      +'<div class="sbl-kv"><span>مايكك</span><b><canvas class="sbl-meter" id="s-m3" width="220" height="26"></canvas></b></div>'
    +'</div>'
    +'<div class="sbl-join" id="s-join"><div class="box"><h2>سبورة إنفينيتي</h2><p>اكتب اسمك واضغط دخول — الكود '+code+'</p>'
-   +'<input id="s-nm-in" placeholder="اسمك" autocomplete="off"><button class="sbl-btn g" id="s-go">دخول الجلسة</button><div id="s-ver" style="font-size:11px;opacity:.55;margin-top:10px;font-family:SabUI,Tahoma,sans-serif">نسخة 71</div></div></div>';
+   +'<input id="s-nm-in" placeholder="اسمك" autocomplete="off"><button class="sbl-btn g" id="s-go">دخول الجلسة</button><div id="s-ver" style="font-size:11px;opacity:.55;margin-top:10px;font-family:SabUI,Tahoma,sans-serif">نسخة 72</div></div></div>';
   document.body.appendChild(wrap);
   /* FIX b63: صحّي سيرفر الإشارة بدري — أول ما شاشة الدخول تفتح، عشان الطالب مايستناش دقيقة */
   function warmSignal(){ try{ fetch('https://sabbora-signal.onrender.com/health',{mode:'no-cors',cache:'no-store'}).catch(function(){}); }catch(e){} }
   warmSignal();
   /* b63: لو فيه نسخة أحدث على السيرفر، قول للطالب */
   (function(){
-    var MYVER=71;
+    var MYVER=72;
     try{
       fetch('ver.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
         var v=parseInt(String(t).trim(),10);
