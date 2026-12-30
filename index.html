@@ -522,7 +522,7 @@ function startStudent(opts){
 
   var wrap=document.createElement('div'); wrap.className='sbl-stu-wrap';
   wrap.innerHTML=''
-   +'<div class="sbl-stu-bar"><b>سبورة إنفينيتي</b><button type="button" class="sbl-btn s sbl-fsbtn" id="s-fsbtn" aria-pressed="false" title="ملء الشاشة">⤢ ملء الشاشة</button><button type="button" class="sbl-btn s sbl-rotbtn" id="s-rotbtn" title="تدوير الشاشة">⟳</button><span class="sbl-pill" id="s-conn">بيدخل…</span><span class="sbl-pill" id="s-perm">القلم: مقفول</span><span class="sbl-pill" id="s-mic">المايك: مقفول</span><span class="sbl-pill" id="s-micstat">مش بيبعت</span><span class="sp"></span><span class="sbl-pill" id="s-nm">—</span><button class="sbl-btn s" id="s-micbtn">🎤</button><button class="sbl-btn s" id="s-spkbtn">🔊</button><button class="sbl-btn s" id="s-clearbtn">🧽 مسح كتابتي</button><button class="sbl-btn s" id="s-ersbtn">⌫ ممحاة</button><button class="sbl-btn s" id="s-undobtn" title="رجّع آخر خط اتمسح">↺ تراجع</button><button class="sbl-btn s" id="s-redobtn" title="أعد الخط اللي شلته">↷ إعادة</button><span class="sbl-emos" id="s-emos"><button type="button" class="sbl-btn s sbl-emo" data-e="😂" title="ابعت 😂">😂</button><button type="button" class="sbl-btn s sbl-emo" data-e="❤️" title="ابعت ❤️">❤️</button><button type="button" class="sbl-btn s sbl-emo" data-e="👏" title="ابعت 👏">👏</button><button type="button" class="sbl-btn s sbl-emo" data-e="😄" title="ابعت 😄">😄</button><button type="button" class="sbl-btn s sbl-emo" data-e="😞" title="ابعت 😞">😞</button><button type="button" class="sbl-btn s sbl-emo" data-e="✋" title="ابعت ✋">✋</button><button type="button" class="sbl-btn s sbl-emo" data-e="🔥" title="ابعت 🔥">🔥</button><button type="button" class="sbl-btn s sbl-emo" data-e="⭐" title="ابعت ⭐">⭐</button><button type="button" class="sbl-btn s sbl-emo" data-e="💯" title="ابعت 💯">💯</button><button type="button" class="sbl-btn s sbl-emo" data-e="🎯" title="ابعت 🎯">🎯</button><button type="button" class="sbl-btn s sbl-emo" data-e="🙏" title="ابعت 🙏">🙏</button><button type="button" class="sbl-btn s sbl-emo" data-e="😮" title="ابعت 😮">😮</button><button type="button" class="sbl-btn s sbl-emo" data-e="🤔" title="ابعت 🤔">🤔</button><button type="button" class="sbl-btn s sbl-emo" data-e="👎" title="ابعت 👎">👎</button><button type="button" class="sbl-btn s sbl-emo" data-e="🥳" title="ابعت 🥳">🥳</button><button type="button" class="sbl-btn s sbl-emo" data-e="✨" title="ابعت ✨">✨</button><button type="button" class="sbl-btn s sbl-emo" data-e="💪" title="ابعت 💪">💪</button><button type="button" class="sbl-btn s sbl-emo" data-e="🏆" title="ابعت 🏆">🏆</button></span><button class="sbl-btn s" id="s-colbtn" title="لون القلم">🎨</button><button class="sbl-btn s" id="s-chatbtn">💬 الشات</button></div>'
+   +'<div class="sbl-stu-bar"><b>سبورة إنفينيتي</b><button type="button" class="sbl-btn s sbl-fsbtn" id="s-fsbtn" aria-pressed="false" title="ملء الشاشة">⤢ ملء الشاشة</button><button type="button" class="sbl-btn s sbl-rotbtn" id="s-rotbtn" title="تدوير الشاشة">⟳</button><span class="sbl-pill" id="s-conn">بيدخل…</span><span class="sbl-pill" id="s-perm">القلم: مقفول</span><span class="sbl-pill" id="s-mic">المايك: مقفول</span><span class="sbl-pill" id="s-micstat">مش بيبعت</span><span class="sp"></span><span class="sbl-pill" id="s-nm">—</span><button class="sbl-btn s" id="s-micbtn">🎤</button><button class="sbl-btn s" id="s-spkbtn">🔊</button><button class="sbl-btn s" id="s-clearbtn">🧽 مسح كتابتي</button><button class="sbl-btn s" id="s-ersbtn">⌫ ممحاة</button><button class="sbl-btn s" id="s-undobtn" title="رجّع آخر خط اتمسح">↺ تراجع</button><button class="sbl-btn s" id="s-redobtn" title="أعد الخط اللي شلته">↷ إعادة</button><button class="sbl-btn s" id="s-colbtn" title="لون القلم">🎨</button><button class="sbl-btn s" id="s-chatbtn">💬 الشات</button><button type="button" class="sbl-btn s" id="s-rotviewbtn" title="لف السبورة ٩٠°">⟳</button></div>'
    +'<div class="sbl-stu-main"><canvas id="s-cv"></canvas><div class="sbl-lock" id="s-lock">القلم مقفول — المدرس لسه ماسمحش لك</div></div>'
    +'<div class="sbl-stu-side sbl-side-collapsed" id="s-side">'
      +'<button type="button" class="sbl-side-hd" id="s-sidebtn" aria-expanded="false"><span>🎚️ الصوت والشات</span><span class="sbl-side-arrow">▾</span></button>'
@@ -531,14 +531,14 @@ function startStudent(opts){
      +'<div class="sbl-kv"><span>مايكك</span><b><canvas class="sbl-meter" id="s-m3" width="220" height="26"></canvas></b></div>'
    +'</div>'
    +'<div class="sbl-join" id="s-join"><div class="box"><h2>سبورة إنفينيتي</h2><p>اكتب اسمك واضغط دخول — الكود '+code+'</p>'
-   +'<input id="s-nm-in" placeholder="اسمك" autocomplete="off"><button class="sbl-btn g" id="s-go">دخول الجلسة</button><div id="s-ver" style="font-size:11px;opacity:.55;margin-top:10px;font-family:SabUI,Tahoma,sans-serif">نسخة 67</div></div></div>';
+   +'<input id="s-nm-in" placeholder="اسمك" autocomplete="off"><button class="sbl-btn g" id="s-go">دخول الجلسة</button><div id="s-ver" style="font-size:11px;opacity:.55;margin-top:10px;font-family:SabUI,Tahoma,sans-serif">نسخة 68</div></div></div>';
   document.body.appendChild(wrap);
   /* FIX b63: صحّي سيرفر الإشارة بدري — أول ما شاشة الدخول تفتح، عشان الطالب مايستناش دقيقة */
   function warmSignal(){ try{ fetch('https://sabbora-signal.onrender.com/health',{mode:'no-cors',cache:'no-store'}).catch(function(){}); }catch(e){} }
   warmSignal();
   /* b63: لو فيه نسخة أحدث على السيرفر، قول للطالب */
   (function(){
-    var MYVER=67;
+    var MYVER=68;
     try{
       fetch('ver.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
         var v=parseInt(String(t).trim(),10);
@@ -575,11 +575,13 @@ function startStudent(opts){
     var wChanged=(window.__lastHostW==null || Math.abs(hostW-window.__lastHostW)>=2);
     if(!wChanged && !hJump && hasContent && !window.__forceFit) return;
     window.__lastHostW=hostW; window.__lastHostH=hostH; window.__forceFit=false;
-    var w,h;
-    if(W/H>ar){ h=H; w=Math.round(H*ar); } else { w=W; h=Math.round(W/ar); }
+    var w,h, rot=rotOn();
+    var AW=rot?H:W, AH=rot?W:H;
+    if(AW/AH>ar){ h=AH; w=Math.round(AH*ar); } else { w=AW; h=Math.round(AW/ar); }
     var nw=Math.max(320,Math.round(w*DPR)), nh=Math.max(180,Math.round(h*DPR));
     /* FIX: always set the CSS box (it is what maps the touch point to the canvas), even when the backing store size is unchanged */
     try{ cv.style.setProperty('width',w+'px','important'); cv.style.setProperty('height',h+'px','important'); }catch(e){ cv.style.width=w+'px'; cv.style.height=h+'px'; }
+    try{ cv.style.setProperty('transform', rot?'translate(-50%,-50%) rotate(90deg)':'translate(-50%,-50%)','important'); }catch(e){}
     if(Math.abs(nw-cv.width)<2 && Math.abs(nh-cv.height)<2) return;
     cv.width=nw;
     cv.height=nh;
@@ -1101,9 +1103,10 @@ function paintStream(kind, s){
     try{ toast(e); }catch(x){}
     return true;
   }
-  Array.prototype.forEach.call(document.querySelectorAll('.sbl-emo'),function(b){
-    b.onclick=function(){ sendEmoji(b.getAttribute('data-e')); };
-  });
+  document.addEventListener('click',function(ev){
+    var t=ev.target&&ev.target.closest?ev.target.closest('.sbl-emo'):null;
+    if(t){ sendEmoji(t.getAttribute('data-e')); }
+  },false);
   $('s-clearbtn').onclick=function(){
     var _n=eraseAllMine();
     try{ sig({t:'clear-mine'}); }catch(e){}
@@ -1113,13 +1116,27 @@ function paintStream(kind, s){
   $('s-chatbtn').onclick=function(){ if(!chatBox) addChat({from:'المدرس',text:'الشات جاهز — اكتب سؤالك.'}); chatBox.scrollIntoView({behavior:'smooth'}); };
 
   /* drawing */
-  function boardPoint(e){
+  /* v68: لف السبورة ٩٠° يدوي — تحويل نقطة اللمس للصندوق قبل اللف */
+  function rotOn(){ try{ var w=document.querySelector('.sbl-stu-wrap'); return !!(w&&w.classList.contains('sbl-rot90')); }catch(e){ return false; } }
+  function logicalBox(){
     var r=cv.getBoundingClientRect();
+    var cx=r.left+r.width/2, cy=r.top+r.height/2;
+    if(!rotOn()) return {left:r.left,top:r.top,width:r.width,height:r.height,cx:cx,cy:cy,rot:false};
+    return {left:cx-r.height/2,top:cy-r.width/2,width:r.height,height:r.width,cx:cx,cy:cy,rot:true};
+  }
+  function evPt(e){
+    var b=logicalBox();
+    if(!b.rot) return {x:e.clientX,y:e.clientY};
+    var dx=e.clientX-b.cx, dy=e.clientY-b.cy;
+    return {x:b.cx+dy, y:b.cy-dx};
+  }
+  function boardPoint(e){
+    var r=logicalBox(), p=evPt(e);
     var ar=(typeof boardAR==='function'?(boardAR()||0):0)||(r.width/(r.height||1));
     var dstA=r.width/(r.height||1), sx, sy, dx=0, dy=0;
     if(ar>dstA){ sx=r.width; sy=r.width/ar; dy=(r.height-sy)/2; }
     else { sy=r.height; sx=r.height*ar; dx=(r.width-sx)/2; }
-    return [((e.clientX-r.left)-dx)/sx, ((e.clientY-r.top)-dy)/sy];
+    return [((p.x-r.left)-dx)/sx, ((p.y-r.top)-dy)/sy];
   }
   function boardARForInk(){
     try{ var a=(typeof boardAR==='function')?boardAR():0; if(a>0.2) return a; }catch(e){}
@@ -1128,9 +1145,9 @@ function paintStream(kind, s){
   cv.addEventListener('pointerdown',function(e){
     if(erasing){
       try{ cv.setPointerCapture(e.pointerId); }catch(x){}
-      var r0=cv.getBoundingClientRect();
+      var r0=logicalBox(), p0=evPt(e);
       /* v65: الممحاة كانت بتقارن بكسل CSS بنقط الكانفس — بتفشل على شاشات DPR>1 */
-      var hit=eraseAtPoint((e.clientX-r0.left)*cv.width/(r0.width||1), (e.clientY-r0.top)*cv.height/(r0.height||1));
+      var hit=eraseAtPoint((p0.x-r0.left)*cv.width/(r0.width||1), (p0.y-r0.top)*cv.height/(r0.height||1));
       if(!hit) toast('ده مش خطك — مش هيتشال');
       return;
     }
@@ -1829,6 +1846,12 @@ setInterval(function(){
 .sbl-emos{display:flex;gap:2px;overflow-x:auto;overflow-y:hidden;max-width:200px;flex:0 0 auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .sbl-emos::-webkit-scrollbar{display:none}
 .sbl-emos>.sbl-emo{flex:0 0 auto!important;padding:2px 4px!important;font-size:13px!important;line-height:1.2!important}
+.sbl-emof{position:fixed;left:8px;bottom:calc(44px + env(safe-area-inset-bottom));z-index:2147482500;display:flex;gap:3px;align-items:center;background:rgba(12,22,40,.55);border:1px solid #ffffff26;border-radius:999px;padding:4px 6px;max-width:196px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:.93;transition:opacity .18s}
+.sbl-emof::-webkit-scrollbar{display:none}
+.sbl-emof>.sbl-emo{flex:0 0 auto!important;border:0;background:#ffffff1f;color:#fff;border-radius:999px;width:27px;height:27px;font-size:14px;line-height:1;padding:0;cursor:pointer}
+.sbl-emof>.sbl-emo:active{background:#ffffff44}
+.sbl-emof.sbl-emof-hide{display:none!important}
+.sbl-stu-wrap.sbl-land .sbl-emof{bottom:calc(8px + env(safe-area-inset-bottom))}
 </style>
 <script id="sbl-fit67js">
 (function(){
@@ -1865,6 +1888,52 @@ setInterval(function(){
  },true);
  setTimeout(sync,300); setTimeout(sync,1300);
  window.__sblFit67=sync;
+})();
+</script>
+<script id="sbl-float68">
+(function(){
+ var d=document;
+ var PR=['\u{1F602}','\u2764\uFE0F','\u{1F44F}','\u{1F604}','\u{1F61E}','\u270B'];
+ var EX=['\u{1F525}','\u2B50','\u{1F4AF}','\u{1F3AF}','\u{1F64F}','\u{1F62E}','\u{1F914}','\u{1F44E}','\u{1F973}','\u2728','\u{1F4AA}','\u{1F3C6}'];
+ function stripHTML(){
+   var all=PR.concat(EX), h='';
+   for(var i=0;i<all.length;i++){ h+='<button type="button" class="sbl-emo" data-e="'+all[i]+'">'+all[i]+'</button>'; }
+   return h;
+ }
+ function mkStrip(){
+   if(d.getElementById('s-emof')) return true;
+   var f=d.createElement('div'); f.id='s-emof'; f.className='sbl-emof'; f.innerHTML=stripHTML();
+   d.body.appendChild(f); return true;
+ }
+ function lockState(){
+   var p=d.getElementById('s-perm'), t=p?(p.textContent||''):'';
+   if(t.indexOf('\u0645\u0633\u0645\u0648\u062d')>=0) return false;   /* القلم: مسموح */
+   if(t.indexOf('\u0645\u0642\u0641\u0648\u0644')>=0) return true;    /* القلم: مقفول */
+   var lk=d.getElementById('s-lock');
+   if(!lk) return false;
+   var cs=getComputedStyle(lk);
+   return !(cs.display==='none'||cs.visibility==='hidden'||cs.opacity==='0');
+ }
+ function tick(){
+   mkStrip();
+   var f=d.getElementById('s-emof'); if(!f) return;
+   if(lockState()) f.classList.add('sbl-emof-hide'); else f.classList.remove('sbl-emof-hide');
+ }
+ d.addEventListener('click',function(ev){
+   var b=ev.target&&ev.target.closest?ev.target.closest('#s-rotviewbtn'):null;
+   if(!b) return;
+   var w=d.querySelector('.sbl-stu-wrap'); if(!w) return;
+   w.classList.toggle('sbl-rot90');
+   var on=w.classList.contains('sbl-rot90');
+   window.__forceFit=true;
+   try{ window.dispatchEvent(new Event('resize')); }catch(e){}
+   setTimeout(function(){ window.__forceFit=true; try{ window.dispatchEvent(new Event('resize')); }catch(e){} },240);
+   b.setAttribute('aria-pressed', on?'true':'false');
+   b.style.background = on?'#ffd76a':'';
+   b.style.color = on?'#12233d':'';
+ },true);
+ setInterval(tick,1200); setTimeout(tick,400); setTimeout(tick,1500);
+ window.__sblFloat68=tick;
 })();
 </script>
 </body>
