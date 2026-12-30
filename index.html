@@ -522,7 +522,7 @@ function startStudent(opts){
 
   var wrap=document.createElement('div'); wrap.className='sbl-stu-wrap';
   wrap.innerHTML=''
-   +'<div class="sbl-stu-bar"><b>سبورة إنفينيتي</b><button type="button" class="sbl-btn s sbl-fsbtn" id="s-fsbtn" aria-pressed="false" title="ملء الشاشة">⤢ ملء الشاشة</button><button type="button" class="sbl-btn s sbl-rotbtn" id="s-rotbtn" title="تدوير الشاشة">⟳</button><span class="sbl-pill" id="s-conn">بيدخل…</span><span class="sbl-pill" id="s-perm">القلم: مقفول</span><span class="sbl-pill" id="s-mic">المايك: مقفول</span><span class="sbl-pill" id="s-micstat">مش بيبعت</span><span class="sp"></span><span class="sbl-pill" id="s-nm">—</span><button class="sbl-btn s" id="s-micbtn">🎤</button><button class="sbl-btn s" id="s-spkbtn">🔊</button><button class="sbl-btn s" id="s-clearbtn">🧽 مسح كتابتي</button><button class="sbl-btn s" id="s-ersbtn">⌫ ممحاة</button><button class="sbl-btn s" id="s-undobtn" title="رجّع آخر خط اتمسح">↺ تراجع</button><button class="sbl-btn s" id="s-colbtn" title="لون القلم">🎨</button><button class="sbl-btn s" id="s-chatbtn">💬 الشات</button></div>'
+   +'<div class="sbl-stu-bar"><b>سبورة إنفينيتي</b><button type="button" class="sbl-btn s sbl-fsbtn" id="s-fsbtn" aria-pressed="false" title="ملء الشاشة">⤢ ملء الشاشة</button><button type="button" class="sbl-btn s sbl-rotbtn" id="s-rotbtn" title="تدوير الشاشة">⟳</button><span class="sbl-pill" id="s-conn">بيدخل…</span><span class="sbl-pill" id="s-perm">القلم: مقفول</span><span class="sbl-pill" id="s-mic">المايك: مقفول</span><span class="sbl-pill" id="s-micstat">مش بيبعت</span><span class="sp"></span><span class="sbl-pill" id="s-nm">—</span><button class="sbl-btn s" id="s-micbtn">🎤</button><button class="sbl-btn s" id="s-spkbtn">🔊</button><button class="sbl-btn s" id="s-clearbtn">🧽 مسح كتابتي</button><button class="sbl-btn s" id="s-ersbtn">⌫ ممحاة</button><button class="sbl-btn s" id="s-undobtn" title="رجّع آخر خط اتمسح">↺ تراجع</button><button class="sbl-btn s" id="s-redobtn" title="أعد الخط اللي شلته">↷ إعادة</button><button class="sbl-btn s" id="s-colbtn" title="لون القلم">🎨</button><button class="sbl-btn s" id="s-chatbtn">💬 الشات</button></div>'
    +'<div class="sbl-stu-main"><canvas id="s-cv"></canvas><div class="sbl-lock" id="s-lock">القلم مقفول — المدرس لسه ماسمحش لك</div></div>'
    +'<div class="sbl-stu-side sbl-side-collapsed" id="s-side">'
      +'<button type="button" class="sbl-side-hd" id="s-sidebtn" aria-expanded="false"><span>🎚️ الصوت والشات</span><span class="sbl-side-arrow">▾</span></button>'
@@ -531,14 +531,14 @@ function startStudent(opts){
      +'<div class="sbl-kv"><span>مايكك</span><b><canvas class="sbl-meter" id="s-m3" width="220" height="26"></canvas></b></div>'
    +'</div>'
    +'<div class="sbl-join" id="s-join"><div class="box"><h2>سبورة إنفينيتي</h2><p>اكتب اسمك واضغط دخول — الكود '+code+'</p>'
-   +'<input id="s-nm-in" placeholder="اسمك" autocomplete="off"><button class="sbl-btn g" id="s-go">دخول الجلسة</button><div id="s-ver" style="font-size:11px;opacity:.55;margin-top:10px;font-family:SabUI,Tahoma,sans-serif">نسخة 64</div></div></div>';
+   +'<input id="s-nm-in" placeholder="اسمك" autocomplete="off"><button class="sbl-btn g" id="s-go">دخول الجلسة</button><div id="s-ver" style="font-size:11px;opacity:.55;margin-top:10px;font-family:SabUI,Tahoma,sans-serif">نسخة 65</div></div></div>';
   document.body.appendChild(wrap);
   /* FIX b63: صحّي سيرفر الإشارة بدري — أول ما شاشة الدخول تفتح، عشان الطالب مايستناش دقيقة */
   function warmSignal(){ try{ fetch('https://sabbora-signal.onrender.com/health',{mode:'no-cors',cache:'no-store'}).catch(function(){}); }catch(e){} }
   warmSignal();
   /* b63: لو فيه نسخة أحدث على السيرفر، قول للطالب */
   (function(){
-    var MYVER=64;
+    var MYVER=65;
     try{
       fetch('ver.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
         var v=parseInt(String(t).trim(),10);
@@ -1066,7 +1066,30 @@ function paintStream(kind, s){
     toast('رجّعت الخط');
     return true;
   }
-  $('s-undobtn').onclick=function(){ undoErase(); };
+  /* v65: تراجع/إعادة على خطوط الطالب نفسه */
+  var redoStack=[];
+  function undoLast(){
+    var arr=window.__myStrokes||[];
+    if(arr.length){
+      var s=arr.pop(); var i=strokes.indexOf(s); if(i>=0) strokes.splice(i,1);
+      redoStack.push(s); if(redoStack.length>60) redoStack.shift();
+      redraw();
+      try{ sig({t:'erase-mine', ids:[s.id]}); }catch(e){}
+      toast('اتشال آخر خط'); return true;
+    }
+    return undoErase();
+  }
+  function redoLast(){
+    var s=redoStack.pop(); if(!s){ toast('مفيش حاجة تعيدها'); return false; }
+    strokes.push(s); (window.__myStrokes=window.__myStrokes||[]).push(s); redraw();
+    try{
+      sig({t:'st-begin', s:{id:s.id, ar:s.ar, color:s.color, w:s.w, pts:[s.pts[0]]}});
+      sig({t:'st-end',   s:{id:s.id, ar:s.ar, color:s.color, w:s.w, pts:s.pts.slice(1)}});
+    }catch(e){}
+    toast('رجع الخط'); return true;
+  }
+  $('s-undobtn').onclick=function(){ undoLast(); };
+  $('s-redobtn').onclick=function(){ redoLast(); };
   $('s-clearbtn').onclick=function(){
     var _n=eraseAllMine();
     try{ sig({t:'clear-mine'}); }catch(e){}
@@ -1092,7 +1115,8 @@ function paintStream(kind, s){
     if(erasing){
       try{ cv.setPointerCapture(e.pointerId); }catch(x){}
       var r0=cv.getBoundingClientRect();
-      var hit=eraseAtPoint(e.clientX-r0.left, e.clientY-r0.top);
+      /* v65: الممحاة كانت بتقارن بكسل CSS بنقط الكانفس — بتفشل على شاشات DPR>1 */
+      var hit=eraseAtPoint((e.clientX-r0.left)*cv.width/(r0.width||1), (e.clientY-r0.top)*cv.height/(r0.height||1));
       if(!hit) toast('ده مش خطك — مش هيتشال');
       return;
     }
@@ -1107,7 +1131,7 @@ function paintStream(kind, s){
     if(erasing){
       if(e.buttons===0 && e.pointerType==='mouse') return;
       var rr=cv.getBoundingClientRect();
-      eraseAtPoint(e.clientX-rr.left, e.clientY-rr.top);
+      eraseAtPoint((e.clientX-rr.left)*cv.width/(rr.width||1), (e.clientY-rr.top)*cv.height/(rr.height||1));
       return;
     }
     if(!mine) return;
