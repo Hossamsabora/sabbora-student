@@ -531,14 +531,14 @@ function startStudent(opts){
      +'<div class="sbl-kv"><span>مايكك</span><b><canvas class="sbl-meter" id="s-m3" width="220" height="26"></canvas></b></div>'
    +'</div>'
    +'<div class="sbl-join" id="s-join"><div class="box"><h2>سبورة إنفينيتي</h2><p>اكتب اسمك واضغط دخول — الكود '+code+'</p>'
-   +'<input id="s-nm-in" placeholder="اسمك" autocomplete="off"><button class="sbl-btn g" id="s-go">دخول الجلسة</button><div id="s-ver" style="font-size:11px;opacity:.55;margin-top:10px;font-family:SabUI,Tahoma,sans-serif">نسخة 72</div></div></div>';
+   +'<input id="s-nm-in" placeholder="اسمك" autocomplete="off"><button class="sbl-btn g" id="s-go">دخول الجلسة</button><div id="s-ver" style="font-size:11px;opacity:.55;margin-top:10px;font-family:SabUI,Tahoma,sans-serif">نسخة 73</div></div></div>';
   document.body.appendChild(wrap);
   /* FIX b63: صحّي سيرفر الإشارة بدري — أول ما شاشة الدخول تفتح، عشان الطالب مايستناش دقيقة */
   function warmSignal(){ try{ fetch('https://sabbora-signal.onrender.com/health',{mode:'no-cors',cache:'no-store'}).catch(function(){}); }catch(e){} }
   warmSignal();
   /* b63: لو فيه نسخة أحدث على السيرفر، قول للطالب */
   (function(){
-    var MYVER=72;
+    var MYVER=73;
     try{
       fetch('ver.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
         var v=parseInt(String(t).trim(),10);
@@ -1874,7 +1874,7 @@ setInterval(function(){
 #s-encb.on{opacity:1;transform:translate(-50%,0)}
 #s-encb .h{font-size:13px;letter-spacing:3px;opacity:.95}
 #s-encb .tx{margin-top:2px}
-#s-encb{top:46px!important;padding:6px 14px!important;border-radius:14px!important;width:min(78vw,330px)!important;max-width:78vw!important}
+#s-encb{top:66px!important;padding:6px 14px!important;border-radius:14px!important;width:min(78vw,330px)!important;max-width:78vw!important}
 #s-ball{position:fixed;inset:0;pointer-events:none;z-index:2147482600;overflow:hidden}
 .sbl-bln{position:absolute;bottom:-70px;width:74px;height:88px;border-radius:50% 50% 46% 46%;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;box-sizing:border-box;font:700 10px/1.2 'Noto Kufi Arabic',system-ui,Tahoma,sans-serif;color:#3b1d06;box-shadow:inset -6px -8px 14px #00000022,0 6px 14px #0004;animation:sblRise var(--dur,5.2s) linear forwards;will-change:transform,opacity}
 .sbl-bln::after{content:'';position:absolute;bottom:-16px;left:50%;width:1px;height:16px;background:#ffffff66}
@@ -1962,7 +1962,8 @@ setInterval(function(){
  function tick(){
    mkStrip();
    var f=d.getElementById('s-emof'); if(!f) return;
-   if(lockState()) f.classList.add('sbl-emof-hide'); else f.classList.remove('sbl-emof-hide');
+   var jn=d.getElementById('s-join'); var onJoin=!!(jn&&getComputedStyle(jn).display!=='none');
+   if(lockState()||onJoin) f.classList.add('sbl-emof-hide'); else f.classList.remove('sbl-emof-hide');
  }
  d.addEventListener('click',function(ev){
    var b=ev.target&&ev.target.closest?ev.target.closest('#s-rotviewbtn'):null;
@@ -2179,6 +2180,90 @@ setInterval(function(){
    if(msg.balloons||msg.balloon||msg.bal||msg.hearts==='balloons') balloons(txt,msg.balloons);
    return true;
  };
+})();
+</script>
+<style id="sbl-dark73">
+/* v73: ثيم «غامق ومركّز» لصفحة الطالب — تصميم بس، مفيش أي تغيير في الوظائف */
+html,body{background:#0a1322!important}
+.sbl-stu-wrap{background:radial-gradient(520px 380px at 80% -10%,#16305a 0%,#101d33 55%,#0a1322 100%)!important;font-family:'Noto Kufi Arabic',system-ui,Tahoma,sans-serif!important;color:#eaf1fb}
+/* الشريط العلوي */
+.sbl-stu-wrap>.sbl-stu-bar{background:#0d192c!important;border-bottom:1px solid #1b2b45!important;color:#cfe0f7!important;gap:6px!important}
+.sbl-stu-wrap>.sbl-stu-bar>b{color:#f3f7ff!important;font-size:12px!important;letter-spacing:.2px}
+.sbl-btn.s{background:#132340!important;border:1px solid #24395c!important;color:#cfe0f7!important;border-radius:11px!important;box-shadow:none!important}
+.sbl-btn.s:hover{background:#183054!important}
+.sbl-pill{background:#132340!important;border:1px solid #24395c!important;color:#8fb6ee!important;border-radius:999px!important}
+#s-conn{background:#0f2a20!important;border-color:#1e4b38!important;color:#5fe0a0!important}
+#s-perm{background:#132340!important;border-color:#24395c!important;color:#8fb6ee!important}
+#s-mic{background:#2a1420!important;border-color:#4b2233!important;color:#f08fa6!important}
+#s-micstat{background:#0f1c2e!important;border-color:#22344f!important;color:#7f9ac2!important}
+/* منطقة السبورة */
+.sbl-stu-wrap>.sbl-stu-main{background:#0a1322!important}
+.sbl-stu-main canvas{background:#fff!important;border-radius:18px!important;box-shadow:0 0 0 1px #ffffff22,0 20px 50px #0007!important}
+.sbl-lock{background:#1c1407e8!important;border:1px solid #fbbf2455!important;color:#fde68a!important;border-radius:14px!important}
+/* لوحة الصوت والشات */
+.sbl-stu-wrap>.sbl-stu-side{background:#0d192c!important;border-top:1px solid #1b2b45!important;color:#cfe0f7!important}
+.sbl-side-hd{background:#0d192c!important;color:#cfe0f7!important;border-bottom:1px solid #1b2b45!important}
+.sbl-kv{color:#8ea6c9!important}
+.sbl-kv b{color:#eaf1fb!important}
+.sbl-chat{background:#0a1322!important;border:1px solid #1b2b45!important;color:#cfe0f7!important;border-radius:12px!important}
+.sbl-msg{color:#cfe0f7!important}
+.sbl-msg.me{color:#fde68a!important}
+/* شاشة الدخول */
+.sbl-join{background:radial-gradient(520px 380px at 80% -10%,#1b3a6b 0%,#101d33 55%,#0a1322 100%)!important}
+.sbl-join .box{background:#12203699!important;border:1px solid #ffffff1f!important;border-radius:26px!important;padding:22px 18px 20px!important;
+  box-shadow:0 20px 50px #0006!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.sbl-join h2{color:#f3f7ff!important;font-size:20px!important;margin:0 0 2px!important;text-align:center}
+.sbl-join .sbl-latin{display:block;text-align:center;font-size:10px!important;letter-spacing:1.4px;color:#7f9ac2!important;text-transform:uppercase;margin-bottom:12px}
+.sbl-join .sbl-mark{width:48px;height:48px;border-radius:16px;background:linear-gradient(150deg,#fbbf24,#b45309);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;box-shadow:0 10px 24px #b4530955}
+.sbl-join p{color:#8ea6c9!important;font-size:11.5px!important;margin:0 0 12px!important;text-align:center}
+.sbl-join .sbl-codes{display:flex;gap:8px;direction:ltr;justify-content:center;margin:0 0 16px}
+.sbl-join .sbl-codes i{width:40px;height:48px;border-radius:12px;background:#0c1729;border:1.5px solid #fbbf24;display:flex;align-items:center;justify-content:center;
+  font:700 20px 'Noto Kufi Arabic';color:#fbbf24;font-style:normal;box-shadow:0 0 0 3px #fbbf2422}
+.sbl-join input{background:#0c1729!important;border:1.5px solid #22344f!important;color:#e8f0fb!important;border-radius:16px!important;padding:13px 14px!important;font-size:13px!important}
+.sbl-join input::placeholder{color:#6f88a8!important}
+.sbl-btn.g{background:linear-gradient(135deg,#fbbf24,#f59e0b)!important;color:#231402!important;border:0!important;border-radius:16px!important;
+  padding:14px!important;font-size:14px!important;font-weight:700!important;box-shadow:0 12px 26px #f59e0b3d!important}
+#s-ver{color:#5d769a!important;font-family:'Noto Kufi Arabic',system-ui,Tahoma!important}
+#s-newver{background:#1c1407!important;color:#fde68a!important;border:1px solid #fbbf2455!important}
+/* الشريط العايم + البانر */
+.sbl-emof{background:rgba(13,25,44,.82)!important;border-color:#24395c!important}
+.sbl-emof>.sbl-emo{background:#132340!important;color:#eaf1fb!important}
+#s-encb{background:linear-gradient(135deg,#7c2d12,#b45309)!important}
+#s-nm-in{width:100%!important;box-sizing:border-box!important;display:block!important;margin:0 0 12px!important}
+.sbl-stu-wrap>.sbl-stu-bar{padding:5px 8px!important;min-height:48px!important;height:48px!important;max-height:48px!important;align-items:center!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important}
+.sbl-stu-wrap>.sbl-stu-bar>.sbl-btn.s{padding:4px 9px!important;font-size:11px!important;line-height:1.15!important;min-height:32px}
+.sbl-stu-wrap>.sbl-stu-bar>.sbl-pill{line-height:1.5!important}
+.sbl-stu-wrap .sbl-btn:focus{outline:2px solid #fbbf24aa!important;outline-offset:1px}
+.sbl-stu-wrap .sbl-btn:focus:not(:focus-visible){outline:none!important}
+</style>
+<script id="sbl-join73">
+/* v73: شكل كارت الدخول — براند + كود في صناديق، من غير لمس أي وظيفة */
+(function(){
+ var d=document, tries=0;
+ function go(){
+   var box=d.querySelector('.sbl-join .box'); if(!box){ if(++tries<40) setTimeout(go,250); return; }
+   if(box.__brand73) return; box.__brand73=1;
+   var h=box.querySelector('h2'), p=box.querySelector('p');
+   var code=''; try{ var m=(p?p.textContent:'').match(/([0-9]{3,8})/); code=m?m[1]:''; }catch(e){}
+   if(h){ h.textContent='إنفينيتي بورد'; }
+   var lat=d.createElement('span'); lat.className='sbl-latin'; lat.textContent='Infinity Board';
+   var mark=d.createElement('div'); mark.className='sbl-mark';
+   mark.innerHTML='<svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M7.5 8.2c-2.1 0-3.8 1.7-3.8 3.8s1.7 3.8 3.8 3.8c3.4 0 5.6-7.6 9-7.6 2.1 0 3.8 1.7 3.8 3.8s-1.7 3.8-3.8 3.8c-3.4 0-5.6-7.6-9-7.6z" stroke="#231402" stroke-width="1.9" stroke-linecap="round"/></svg>';
+   if(h&&h.parentNode){ h.parentNode.insertBefore(mark,h); h.parentNode.insertBefore(lat,h.nextSibling); }
+   if(p){
+     p.textContent='اكتب اسمك وادخل الحصة';
+     if(code){
+       var row=d.createElement('div'); row.className='sbl-codes';
+       for(var i=0;i<Math.max(4,code.length);i++){
+         var it=d.createElement('i'); it.textContent=code[i]||'—'; row.appendChild(it);
+       }
+       p.parentNode.insertBefore(row,p.nextSibling);
+     }
+   }
+ }
+  var bt=d.querySelector('.sbl-stu-bar>b'); if(bt) bt.textContent='إنفينيتي بورد';
+ setTimeout(go,300); setTimeout(go,1200); setTimeout(go,2500);
+ setTimeout(function(){ var b2=d.querySelector('.sbl-stu-bar>b'); if(b2) b2.textContent='إنفينيتي بورد'; },1600);
 })();
 </script>
 </body>
